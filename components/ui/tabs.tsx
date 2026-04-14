@@ -1,55 +1,77 @@
 "use client"
 
 import * as React from "react"
-import * as TabsPrimitive from "@radix-ui/react-tabs"
 
-import { cn } from "@/lib/utils"
+interface TabsContextType {
+    value: string
+    onValueChange: (value: string) => void
+}
 
-const Tabs = TabsPrimitive.Root
+const TabsContext = React.createContext<TabsContextType>({ value: '', onValueChange: () => {} })
 
-const TabsList = React.forwardRef<
-    React.ElementRef<typeof TabsPrimitive.List>,
-    React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-    <TabsPrimitive.List
-        ref={ref}
-        className={cn(
-            "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
-            className
-        )}
-        {...props}
-    />
-))
-TabsList.displayName = TabsPrimitive.List.displayName
+interface TabsProps extends React.HTMLAttributes<HTMLDivElement> {
+    defaultValue: string
+    value?: string
+    onValueChange?: (value: string) => void
+}
 
-const TabsTrigger = React.forwardRef<
-    React.ElementRef<typeof TabsPrimitive.Trigger>,
-    React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-    <TabsPrimitive.Trigger
-        ref={ref}
-        className={cn(
-            "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
-            className
-        )}
-        {...props}
-    />
-))
-TabsTrigger.displayName = TabsPrimitive.Trigger.displayName
+function Tabs({ defaultValue, value: controlledValue, onValueChange, className = '', children, ...props }: TabsProps) {
+    const [internalValue, setInternalValue] = React.useState(defaultValue)
+    const value = controlledValue ?? internalValue
+    const handleChange = (v: string) => {
+        setInternalValue(v)
+        onValueChange?.(v)
+    }
 
-const TabsContent = React.forwardRef<
-    React.ElementRef<typeof TabsPrimitive.Content>,
-    React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-    <TabsPrimitive.Content
-        ref={ref}
-        className={cn(
-            "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-            className
-        )}
-        {...props}
-    />
-))
-TabsContent.displayName = TabsPrimitive.Content.displayName
+    return (
+        <TabsContext.Provider value={{ value, onValueChange: handleChange }}>
+            <div className={className} {...props} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', ...props.style }}>
+                {children}
+            </div>
+        </TabsContext.Provider>
+    )
+}
+
+function TabsList({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+    return (
+        <div className={`tabs-list ${className}`} role="tablist" {...props}>
+            {children}
+        </div>
+    )
+}
+
+interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    value: string
+}
+
+function TabsTrigger({ value, className = '', children, ...props }: TabsTriggerProps) {
+    const ctx = React.useContext(TabsContext)
+    const isActive = ctx.value === value
+    return (
+        <button
+            role="tab"
+            data-state={isActive ? 'active' : 'inactive'}
+            className={`tab-trigger ${isActive ? 'active' : ''} ${className}`}
+            onClick={() => ctx.onValueChange(value)}
+            {...props}
+        >
+            {children}
+        </button>
+    )
+}
+
+interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
+    value: string
+}
+
+function TabsContent({ value, className = '', children, ...props }: TabsContentProps) {
+    const ctx = React.useContext(TabsContext)
+    if (ctx.value !== value) return null
+    return (
+        <div role="tabpanel" className={`tab-content ${className}`} {...props}>
+            {children}
+        </div>
+    )
+}
 
 export { Tabs, TabsList, TabsTrigger, TabsContent }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import {
     Table,
     TableBody,
@@ -11,8 +12,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
-import { formatDateTime } from '@/lib/utils'
-import { Search, Filter } from 'lucide-react'
 
 export interface AuditLog {
     id: string
@@ -38,83 +37,61 @@ export function AuditLogViewer({ logs }: AuditLogViewerProps) {
         const matchesSearch =
             log.user_email.toLowerCase().includes(searchTerm.toLowerCase()) ||
             log.resource_type.toLowerCase().includes(searchTerm.toLowerCase())
-
         const matchesFilter = filterAction === 'all' || log.action === filterAction
-
         return matchesSearch && matchesFilter
     })
 
-    const getActionBadgeVariant = (action: string) => {
+    const getActionVariant = (action: string): "default" | "success" | "info" | "warning" | "danger" => {
         switch (action) {
-            case 'create':
-                return 'success'
-            case 'read':
-                return 'info'
-            case 'update':
-                return 'warning'
-            case 'delete':
-                return 'destructive'
-            case 'login':
-            case 'logout':
-                return 'secondary'
-            case 'config_change':
-                return 'warning'
-            default:
-                return 'default'
+            case 'create': return 'success'
+            case 'read': return 'info'
+            case 'update': return 'warning'
+            case 'delete': return 'danger'
+            default: return 'default'
         }
     }
 
-    const getRoleBadgeVariant = (role: string) => {
+    const getRoleVariant = (role: string): "default" | "success" | "info" | "warning" | "danger" => {
         switch (role) {
-            case 'super_admin':
-                return 'destructive'
-            case 'admin':
-                return 'warning'
-            case 'analyst':
-                return 'info'
-            default:
-                return 'secondary'
+            case 'super_admin': return 'danger'
+            case 'admin': return 'warning'
+            case 'analyst': return 'info'
+            default: return 'default'
         }
     }
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Audit Logs</CardTitle>
-                <div className="flex gap-4 mt-4">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <input
-                            type="text"
+                <CardTitle>📋 Audit Logs</CardTitle>
+                <div style={{ display: 'flex', gap: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
+                    <div style={{ flex: 1, position: 'relative' }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}>
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <Input
                             placeholder="Search by user or resource..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 border rounded-md bg-background"
+                            style={{ paddingLeft: 38 }}
                         />
                     </div>
-                    <div className="relative">
-                        <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <select
-                            value={filterAction}
-                            onChange={(e) => setFilterAction(e.target.value)}
-                            className="pl-10 pr-8 py-2 border rounded-md bg-background appearance-none"
-                        >
-                            <option value="all">All Actions</option>
-                            <option value="create">Create</option>
-                            <option value="read">Read</option>
-                            <option value="update">Update</option>
-                            <option value="delete">Delete</option>
-                            <option value="login">Login</option>
-                            <option value="logout">Logout</option>
-                            <option value="config_change">Config Change</option>
-                        </select>
-                    </div>
+                    <select className="select" value={filterAction} onChange={(e) => setFilterAction(e.target.value)} style={{ maxWidth: 200 }}>
+                        <option value="all">All Actions</option>
+                        <option value="create">Create</option>
+                        <option value="read">Read</option>
+                        <option value="update">Update</option>
+                        <option value="delete">Delete</option>
+                        <option value="login">Login</option>
+                        <option value="logout">Logout</option>
+                        <option value="config_change">Config Change</option>
+                    </select>
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="rounded-md border h-[600px] overflow-auto relative">
+                <div style={{ maxHeight: 600, overflow: 'auto', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)' }}>
                     <Table>
-                        <TableHeader className="sticky top-0 bg-background z-10 shadow-sm">
+                        <TableHeader>
                             <TableRow>
                                 <TableHead>Timestamp</TableHead>
                                 <TableHead>User</TableHead>
@@ -127,34 +104,26 @@ export function AuditLogViewer({ logs }: AuditLogViewerProps) {
                         <TableBody>
                             {filteredLogs.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                                        No audit logs found
-                                    </TableCell>
+                                    <TableCell colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: 'var(--space-8)' }}>No audit logs found</TableCell>
                                 </TableRow>
                             ) : (
                                 filteredLogs.map((log) => (
                                     <TableRow key={log.id}>
-                                        <TableCell className="font-mono text-xs">
-                                            {formatDateTime(log.created_at)}
+                                        <TableCell style={{ fontFamily: 'monospace', fontSize: 'var(--text-xs)' }}>
+                                            {new Date(log.created_at).toLocaleString('en-IN')}
                                         </TableCell>
-                                        <TableCell className="font-medium">{log.user_email}</TableCell>
+                                        <TableCell style={{ fontWeight: 500 }}>{log.user_email}</TableCell>
                                         <TableCell>
-                                            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                                            <Badge variant={getRoleBadgeVariant(log.user_role) as any}>
-                                                {log.user_role}
-                                            </Badge>
+                                            <Badge variant={getRoleVariant(log.user_role)}>{log.user_role}</Badge>
                                         </TableCell>
                                         <TableCell>
-                                            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                                            <Badge variant={getActionBadgeVariant(log.action) as any}>
-                                                {log.action}
-                                            </Badge>
+                                            <Badge variant={getActionVariant(log.action)}>{log.action}</Badge>
                                         </TableCell>
                                         <TableCell>
-                                            <span className="text-sm">
+                                            <span style={{ fontSize: 'var(--text-sm)' }}>
                                                 {log.resource_type}
                                                 {log.resource_id && (
-                                                    <span className="text-muted-foreground text-xs ml-1">
+                                                    <span style={{ color: 'var(--text-tertiary)', fontSize: 'var(--text-xs)', marginLeft: 4 }}>
                                                         ({log.resource_id.slice(0, 8)}...)
                                                     </span>
                                                 )}
@@ -162,11 +131,9 @@ export function AuditLogViewer({ logs }: AuditLogViewerProps) {
                                         </TableCell>
                                         <TableCell>
                                             {log.details && (
-                                                <details className="cursor-pointer">
-                                                    <summary className="text-xs text-muted-foreground hover:text-foreground">
-                                                        View
-                                                    </summary>
-                                                    <pre className="mt-2 text-xs bg-muted p-2 rounded overflow-auto max-w-md">
+                                                <details style={{ cursor: 'pointer' }}>
+                                                    <summary style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>View</summary>
+                                                    <pre style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-xs)', background: 'var(--bg-tertiary)', padding: 'var(--space-2)', borderRadius: 'var(--radius-md)', overflow: 'auto', maxWidth: 300 }}>
                                                         {JSON.stringify(log.details, null, 2)}
                                                     </pre>
                                                 </details>
@@ -178,7 +145,7 @@ export function AuditLogViewer({ logs }: AuditLogViewerProps) {
                         </TableBody>
                     </Table>
                 </div>
-                <div className="mt-4 text-sm text-muted-foreground">
+                <div style={{ marginTop: 'var(--space-4)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
                     Showing {filteredLogs.length} of {logs.length} logs
                 </div>
             </CardContent>

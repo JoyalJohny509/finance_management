@@ -2,8 +2,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Lightbulb, AlertTriangle, Info, AlertCircle } from 'lucide-react'
-import { motion } from 'framer-motion'
 
 export type SeverityLevel = 'low' | 'medium' | 'high' | 'critical'
 
@@ -25,94 +23,64 @@ export function InsightPanel({ insights, maxItems = 5 }: InsightPanelProps) {
 
     const getSeverityConfig = (severity: SeverityLevel) => {
         switch (severity) {
-            case 'critical':
-                return {
-                    icon: AlertCircle,
-                    variant: 'destructive' as const,
-                    color: 'text-red-600',
-                    bgColor: 'bg-red-50 dark:bg-red-950',
-                }
-            case 'high':
-                return {
-                    icon: AlertTriangle,
-                    variant: 'warning' as const,
-                    color: 'text-orange-600',
-                    bgColor: 'bg-orange-50 dark:bg-orange-950',
-                }
-            case 'medium':
-                return {
-                    icon: Info,
-                    variant: 'info' as const,
-                    color: 'text-blue-600',
-                    bgColor: 'bg-blue-50 dark:bg-blue-950',
-                }
+            case 'critical': return { icon: '⚠️', variant: 'danger' as const, bgColor: 'var(--color-danger-light)' }
+            case 'high': return { icon: '🔶', variant: 'warning' as const, bgColor: 'var(--color-warning-light)' }
+            case 'medium': return { icon: 'ℹ️', variant: 'info' as const, bgColor: 'var(--color-info-light)' }
             case 'low':
-            default:
-                return {
-                    icon: Lightbulb,
-                    variant: 'success' as const,
-                    color: 'text-green-600',
-                    bgColor: 'bg-green-50 dark:bg-green-950',
-                }
+            default: return { icon: '💡', variant: 'success' as const, bgColor: 'var(--color-success-light)' }
         }
     }
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Lightbulb className="h-5 w-5" />
-                    AI Insights
+                <CardTitle style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                    💡 AI Insights
                 </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
                 {displayedInsights.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-8">
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', textAlign: 'center', padding: 'var(--space-8) 0' }}>
                         No insights available at this time.
                     </p>
                 ) : (
                     displayedInsights.map((insight, index) => {
                         const config = getSeverityConfig(insight.severity)
-                        const Icon = config.icon
-
                         return (
-                            <motion.div
+                            <div
                                 key={insight.id}
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ duration: 0.3, delay: index * 0.1 }}
-                                className={`rounded-lg border p-4 ${config.bgColor}`}
+                                className="animate-fadeInUp"
+                                style={{
+                                    borderRadius: 'var(--radius-lg)',
+                                    border: '1px solid var(--border-color)',
+                                    padding: 'var(--space-4)',
+                                    background: config.bgColor,
+                                    animationDelay: `${index * 100}ms`,
+                                }}
                             >
-                                <div className="flex items-start gap-3">
-                                    <Icon className={`h-5 w-5 mt-0.5 ${config.color}`} />
-                                    <div className="flex-1 space-y-2">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <h4 className="font-semibold text-sm">{insight.title}</h4>
-                                            <Badge variant={config.variant} className="text-xs">
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
+                                    <span style={{ fontSize: 18, marginTop: 2 }}>{config.icon}</span>
+                                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                                            <h4 style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{insight.title}</h4>
+                                            <Badge variant={config.variant} style={{ fontSize: 'var(--text-xs)' }}>
                                                 {insight.severity}
                                             </Badge>
                                         </div>
-
-                                        <p className="text-sm text-muted-foreground">
-                                            {insight.insight}
-                                        </p>
-
+                                        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{insight.insight}</p>
                                         {insight.recommendation && (
-                                            <div className="mt-2 pt-2 border-t">
-                                                <p className="text-xs font-medium">Recommendation:</p>
-                                                <p className="text-xs text-muted-foreground mt-1">
-                                                    {insight.recommendation}
-                                                </p>
+                                            <div style={{ marginTop: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--border-color)' }}>
+                                                <p style={{ fontSize: 'var(--text-xs)', fontWeight: 500 }}>Recommendation:</p>
+                                                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginTop: 2 }}>{insight.recommendation}</p>
                                             </div>
                                         )}
-
-                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
                                             <span>Confidence: {insight.confidence.toFixed(1)}%</span>
                                             <span>{new Date(insight.created_at).toLocaleDateString('en-IN')}</span>
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </div>
                         )
                     })
                 )}

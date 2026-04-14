@@ -1,18 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import type { ComponentType } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
 import {
     Dialog,
     DialogContent,
@@ -30,7 +22,6 @@ import {
     TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle, XCircle, Clock, Eye } from "lucide-react"
 import type { ApplicationWithDetails, ApplicationStatus } from "@/lib/types/schemes"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
@@ -53,23 +44,17 @@ export function ApplicationReview({ applications: initialApplications, schemes, 
 
     const handleReview = async (status: ApplicationStatus) => {
         if (!selectedApp) return
-
         setIsLoading(true)
         try {
             const response = await fetch(`/api/applications/${selectedApp.id}/review`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status,
-                    review_notes: reviewNotes
-                })
+                body: JSON.stringify({ status, review_notes: reviewNotes })
             })
-
             if (!response.ok) {
                 const error = await response.json()
                 throw new Error(error.message || 'Failed to review application')
             }
-
             setIsReviewOpen(false)
             setSelectedApp(null)
             setReviewNotes("")
@@ -88,24 +73,16 @@ export function ApplicationReview({ applications: initialApplications, schemes, 
         setIsReviewOpen(true)
     }
 
-    const getStatusBadge = (status: ApplicationStatus) => {
-        const config: Record<ApplicationStatus, { variant: "default" | "success" | "destructive" | "secondary" | "warning"; icon: ComponentType<{ className?: string }> }> = {
-            pending: { variant: "default", icon: Clock },
-            submitted: { variant: "default", icon: Clock },
-            under_review: { variant: "secondary", icon: Eye },
-            forwarded_to_admin: { variant: "warning", icon: Eye },
-            approved: { variant: "success", icon: CheckCircle },
-            rejected: { variant: "destructive", icon: XCircle }
+    const getStatusConfig = (status: ApplicationStatus) => {
+        const config: Record<ApplicationStatus, { variant: "default" | "success" | "danger" | "warning" | "info"; label: string }> = {
+            pending: { variant: "warning", label: "Pending" },
+            submitted: { variant: "info", label: "Submitted" },
+            under_review: { variant: "info", label: "Under Review" },
+            forwarded_to_admin: { variant: "warning", label: "Forwarded" },
+            approved: { variant: "success", label: "Approved" },
+            rejected: { variant: "danger", label: "Rejected" },
         }
-
-        const { variant, icon: Icon } = config[status]
-
-        return (
-            <Badge variant={variant} className="flex items-center gap-1 w-fit">
-                <Icon className="h-3 w-3" />
-                {status.replace('_', ' ').toUpperCase()}
-            </Badge>
-        )
+        return config[status] || { variant: "default" as const, label: status }
     }
 
     const filteredApplications = applications.filter(app => {
@@ -115,16 +92,14 @@ export function ApplicationReview({ applications: initialApplications, schemes, 
     })
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                    <h2 className="text-2xl font-bold flex items-center gap-3">
+                    <h2 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
                         Application Review
-                        <Badge variant="outline" className="text-sm font-normal text-muted-foreground">
-                            Viewing as: <span className="font-semibold capitalize text-foreground ml-1">{userRole.replace('_', ' ')}</span>
-                        </Badge>
+                        <Badge>Viewing as: <span style={{ fontWeight: 600, textTransform: 'capitalize', marginLeft: 4 }}>{userRole.replace('_', ' ')}</span></Badge>
                     </h2>
-                    <p className="text-muted-foreground">Review and approve citizen applications</p>
+                    <p style={{ color: 'var(--text-secondary)' }}>Review and approve citizen applications</p>
                 </div>
             </div>
 
@@ -133,39 +108,27 @@ export function ApplicationReview({ applications: initialApplications, schemes, 
                 <CardHeader>
                     <CardTitle>Filters</CardTitle>
                 </CardHeader>
-                <CardContent className="flex gap-4">
-                    <div className="flex-1 space-y-2">
+                <CardContent style={{ display: 'flex', gap: 'var(--space-4)' }}>
+                    <div style={{ flex: 1 }} className="form-group">
                         <Label>Status</Label>
-                        <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as ApplicationStatus | "all")}>
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Statuses</SelectItem>
-                                <SelectItem value="pending">Pending</SelectItem>
-                                <SelectItem value="submitted">Submitted</SelectItem>
-                                <SelectItem value="under_review">Under Review</SelectItem>
-                                <SelectItem value="forwarded_to_admin">Forwarded to Admin</SelectItem>
-                                <SelectItem value="approved">Approved</SelectItem>
-                                <SelectItem value="rejected">Rejected</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <select className="select" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as ApplicationStatus | "all")}>
+                            <option value="all">All Statuses</option>
+                            <option value="pending">Pending</option>
+                            <option value="submitted">Submitted</option>
+                            <option value="under_review">Under Review</option>
+                            <option value="forwarded_to_admin">Forwarded to Admin</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
                     </div>
-                    <div className="flex-1 space-y-2">
+                    <div style={{ flex: 1 }} className="form-group">
                         <Label>Scheme</Label>
-                        <Select value={filterScheme} onValueChange={setFilterScheme}>
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Schemes</SelectItem>
-                                {schemes.map(scheme => (
-                                    <SelectItem key={scheme.id} value={scheme.id}>
-                                        {scheme.title}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <select className="select" value={filterScheme} onChange={(e) => setFilterScheme(e.target.value)}>
+                            <option value="all">All Schemes</option>
+                            {schemes.map(scheme => (
+                                <option key={scheme.id} value={scheme.id}>{scheme.title}</option>
+                            ))}
+                        </select>
                     </div>
                 </CardContent>
             </Card>
@@ -184,37 +147,29 @@ export function ApplicationReview({ applications: initialApplications, schemes, 
                                 <TableHead>Scheme</TableHead>
                                 <TableHead>Submitted</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead style={{ textAlign: 'right' }}>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {filteredApplications.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center text-muted-foreground">
-                                        No applications found
-                                    </TableCell>
+                                    <TableCell colSpan={5} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>No applications found</TableCell>
                                 </TableRow>
                             ) : (
-                                filteredApplications.map((app) => (
-                                    <TableRow key={app.id} className="cursor-pointer hover:bg-muted/50" onClick={() => openReviewDialog(app)}>
-                                        <TableCell className="font-medium">
-                                            {app.citizen?.full_name || app.citizen?.email || 'Unknown'}
-                                        </TableCell>
-                                        <TableCell className="text-sm">{app.scheme?.title || 'Unknown Scheme'}</TableCell>
-                                        <TableCell className="text-sm text-muted-foreground">
-                                            {format(new Date(app.submitted_at), 'MMM dd, yyyy')}
-                                        </TableCell>
-                                        <TableCell>{getStatusBadge(app.status)}</TableCell>
-                                        <TableCell className="text-right">
-                                            <Button variant="ghost" size="sm" onClick={(e) => {
-                                                e.stopPropagation()
-                                                openReviewDialog(app)
-                                            }}>
-                                                Review
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
+                                filteredApplications.map((app) => {
+                                    const config = getStatusConfig(app.status)
+                                    return (
+                                        <TableRow key={app.id} style={{ cursor: 'pointer' }} onClick={() => openReviewDialog(app)}>
+                                            <TableCell style={{ fontWeight: 500 }}>{app.citizen?.full_name || app.citizen?.email || 'Unknown'}</TableCell>
+                                            <TableCell style={{ fontSize: 'var(--text-sm)' }}>{app.scheme?.title || 'Unknown Scheme'}</TableCell>
+                                            <TableCell style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{format(new Date(app.submitted_at), 'MMM dd, yyyy')}</TableCell>
+                                            <TableCell><Badge variant={config.variant}>{config.label}</Badge></TableCell>
+                                            <TableCell style={{ textAlign: 'right' }}>
+                                                <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openReviewDialog(app) }}>Review</Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    )
+                                })
                             )}
                         </TableBody>
                     </Table>
@@ -223,115 +178,85 @@ export function ApplicationReview({ applications: initialApplications, schemes, 
 
             {/* Review Dialog */}
             <Dialog open={isReviewOpen} onOpenChange={setIsReviewOpen}>
-                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                <DialogContent style={{ maxWidth: 720, maxHeight: '90vh', overflowY: 'auto' }}>
                     <DialogHeader>
                         <DialogTitle>Review Application</DialogTitle>
-                        <DialogDescription>
-                            Review and approve or reject this application
-                        </DialogDescription>
+                        <DialogDescription>Review and approve or reject this application</DialogDescription>
                     </DialogHeader>
-
                     {selectedApp && (
-                        <div className="space-y-6">
-                            {/* Citizen Info */}
-                            <div className="grid grid-cols-2 gap-4">
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
                                 <div>
-                                    <Label className="text-muted-foreground">Citizen</Label>
-                                    <p className="font-medium">{selectedApp.citizen?.full_name || selectedApp.citizen?.email}</p>
+                                    <Label style={{ color: 'var(--text-secondary)' }}>Citizen</Label>
+                                    <p style={{ fontWeight: 500 }}>{selectedApp.citizen?.full_name || selectedApp.citizen?.email}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-muted-foreground">Submitted</Label>
-                                    <p className="font-medium">{format(new Date(selectedApp.submitted_at), 'PPP')}</p>
+                                    <Label style={{ color: 'var(--text-secondary)' }}>Submitted</Label>
+                                    <p style={{ fontWeight: 500 }}>{format(new Date(selectedApp.submitted_at), 'PPP')}</p>
                                 </div>
                             </div>
-
-                            {/* Scheme Info */}
                             <div>
-                                <Label className="text-muted-foreground">Scheme</Label>
-                                <p className="font-medium text-lg">{selectedApp.scheme?.title}</p>
-                                <p className="text-sm text-muted-foreground">{selectedApp.scheme?.category}</p>
+                                <Label style={{ color: 'var(--text-secondary)' }}>Scheme</Label>
+                                <p style={{ fontWeight: 500, fontSize: 'var(--text-lg)' }}>{selectedApp.scheme?.title}</p>
+                                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{selectedApp.scheme?.category}</p>
                             </div>
-
-                            {/* Application Data */}
                             <div>
-                                <Label className="text-muted-foreground mb-2 block">Application Details</Label>
-                                <div className="bg-muted p-4 rounded-lg space-y-2">
+                                <Label style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: 'var(--space-2)' }}>Application Details</Label>
+                                <div style={{ background: 'var(--bg-tertiary)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                                     {Object.entries(selectedApp.application_data).map(([key, value]) => (
-                                        <div key={key} className="flex justify-between">
-                                            <span className="font-medium capitalize">{key.replace(/_/g, ' ')}:</span>
+                                        <div key={key} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                            <span style={{ fontWeight: 500, textTransform: 'capitalize' }}>{key.replace(/_/g, ' ')}:</span>
                                             <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
                                         </div>
                                     ))}
                                 </div>
                             </div>
-
-                            {/* Current Status */}
                             <div>
-                                <Label className="text-muted-foreground">Current Status</Label>
-                                <div className="mt-1">{getStatusBadge(selectedApp.status)}</div>
+                                <Label style={{ color: 'var(--text-secondary)' }}>Current Status</Label>
+                                <div style={{ marginTop: 4 }}>
+                                    <Badge variant={getStatusConfig(selectedApp.status).variant}>{getStatusConfig(selectedApp.status).label}</Badge>
+                                </div>
                             </div>
-
-                            {/* Review Notes */}
-                            <div className="space-y-2">
+                            <div className="form-group">
                                 <Label htmlFor="notes">Review Notes</Label>
                                 <Textarea
-                                    id="notes"
-                                    rows={4}
+                                    id="notes" rows={4}
                                     placeholder="Add your review notes here..."
                                     value={reviewNotes}
                                     onChange={(e) => setReviewNotes(e.target.value)}
                                     disabled={selectedApp.status === 'approved' || selectedApp.status === 'rejected'}
                                 />
                             </div>
-
-                            {/* Previous Review Info */}
                             {selectedApp.reviewed_by && (
-                                <div className="bg-blue-50 p-4 rounded-lg">
-                                    <Label className="text-blue-900">Previous Review</Label>
-                                    <p className="text-sm text-blue-800 mt-1">
+                                <div style={{ background: 'var(--color-info-light)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)' }}>
+                                    <Label style={{ color: 'var(--color-info)' }}>Previous Review</Label>
+                                    <p style={{ fontSize: 'var(--text-sm)', marginTop: 4 }}>
                                         Reviewed by {selectedApp.reviewer?.full_name || selectedApp.reviewer?.email} on{' '}
                                         {selectedApp.reviewed_at && format(new Date(selectedApp.reviewed_at), 'PPP')}
                                     </p>
                                     {selectedApp.review_notes && (
-                                        <p className="text-sm text-blue-800 mt-2 italic">&quot;{selectedApp.review_notes}&quot;</p>
+                                        <p style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--space-2)', fontStyle: 'italic' }}>&quot;{selectedApp.review_notes}&quot;</p>
                                     )}
                                 </div>
                             )}
                         </div>
                     )}
-
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsReviewOpen(false)}>
-                            Close
-                        </Button>
+                        <Button variant="outline" onClick={() => setIsReviewOpen(false)}>Close</Button>
                         {selectedApp && selectedApp.status !== 'approved' && selectedApp.status !== 'rejected' && (
                             <>
-                                <Button
-                                    variant="destructive"
-                                    onClick={() => handleReview('rejected')}
-                                    disabled={isLoading || !reviewNotes.trim()}
-                                >
-                                    <XCircle className="h-4 w-4 mr-2" />
-                                    Reject
+                                <Button variant="destructive" onClick={() => handleReview('rejected')} disabled={isLoading || !reviewNotes.trim()}>
+                                    ✗ Reject
                                 </Button>
-
                                 {userRole === 'analyst' ? (
-                                    <Button
-                                        onClick={() => handleReview('forwarded_to_admin')}
-                                        disabled={isLoading || !reviewNotes.trim()}
-                                        className="bg-orange-600 hover:bg-orange-700 text-white"
-                                    >
-                                        <Eye className="h-4 w-4 mr-2" />
-                                        Forward to Admin
+                                    <Button onClick={() => handleReview('forwarded_to_admin')} disabled={isLoading || !reviewNotes.trim()}
+                                        style={{ background: 'var(--color-warning)', color: 'white' }}>
+                                        → Forward to Admin
                                     </Button>
                                 ) : (
-                                    <Button
-                                        onClick={() => handleReview('approved')}
-                                        disabled={isLoading || !reviewNotes.trim()}
-                                        className="bg-green-600 hover:bg-green-700"
-                                    >
-                                        <CheckCircle className="h-4 w-4 mr-2" />
-                                        Approve & Disburse
+                                    <Button onClick={() => handleReview('approved')} disabled={isLoading || !reviewNotes.trim()}
+                                        style={{ background: 'var(--color-success)', color: 'white' }}>
+                                        ✓ Approve & Disburse
                                     </Button>
                                 )}
                             </>

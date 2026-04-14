@@ -7,20 +7,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
-import {
     Dialog,
     DialogContent,
     DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from "@/components/ui/dialog"
 import {
     Table,
@@ -31,7 +23,6 @@ import {
     TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Edit, Trash2, ToggleLeft, ToggleRight, Users } from "lucide-react"
 import type { SchemeWithStats, SchemeStatus } from "@/lib/types/schemes"
 import { useRouter } from "next/navigation"
 
@@ -46,274 +37,118 @@ export function SchemeManagement({ schemes: initialSchemes }: SchemeManagementPr
     const [editingScheme, setEditingScheme] = useState<SchemeWithStats | null>(null)
     const [isLoading, setIsLoading] = useState(false)
 
-    // Form state
     const [formData, setFormData] = useState({
-        title: "",
-        category: "",
-        description: "",
-        benefits_description: "",
+        title: "", category: "", description: "", benefits_description: "",
         eligibility_criteria: "Occupation: \nMax Annual Income: \nResidence: ",
-        required_documents: "",
-        status: "draft" as SchemeStatus
+        required_documents: "", status: "draft" as SchemeStatus
     })
 
     const resetForm = () => {
         setFormData({
-                title: "",
-                category: "",
-                description: "",
-                benefits_description: "",
-                eligibility_criteria: "Occupation: \nMax Annual Income: \nResidence: ",
-                required_documents: "",
-                status: "draft"
-            })
+            title: "", category: "", description: "", benefits_description: "",
+            eligibility_criteria: "Occupation: \nMax Annual Income: \nResidence: ",
+            required_documents: "", status: "draft"
+        })
         setEditingScheme(null)
     }
 
     const handleEdit = (scheme: SchemeWithStats) => {
         setEditingScheme(scheme)
-        if (scheme) {
-            setFormData({
-                title: scheme.title,
-                category: scheme.category,
-                description: scheme.description,
-                benefits_description: scheme.benefits_description,
-                eligibility_criteria: scheme.eligibility_criteria,
-                required_documents: scheme.required_documents?.join('\n') || '',
-                status: scheme.status
-            })
-        }
+        setFormData({
+            title: scheme.title, category: scheme.category, description: scheme.description,
+            benefits_description: scheme.benefits_description, eligibility_criteria: scheme.eligibility_criteria,
+            required_documents: scheme.required_documents?.join('\n') || '', status: scheme.status
+        })
         setIsCreateOpen(true)
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setIsLoading(true)
-
         try {
-            // Parse eligibility criteria JSON - this part was removed in the instruction, but the alert remains.
-            // Keeping the alert for now, but the parsing logic is gone.
-            // If eligibility_criteria is no longer JSON, this alert might be misleading.
-            // Assuming eligibility_criteria is now a string.
-            // let criteria
-            // try {
-            //     criteria = JSON.parse(formData.eligibility_criteria)
-            // } catch {
-            //     alert("Invalid JSON in eligibility criteria")
-            //     setIsLoading(false)
-            //     return
-            // }
-
-                const schemeData = {
-                    title: formData.title,
-                    category: formData.category,
-                    description: formData.description,
-                    benefits_description: formData.benefits_description,
-                    eligibility_criteria: formData.eligibility_criteria,
-                    required_documents: formData.required_documents.split('\n').filter(Boolean),
-                    status: formData.status
-                }
-
-            const url = editingScheme
-                ? `/api/schemes/${editingScheme.id}`
-                : '/api/schemes'
-
+            const schemeData = {
+                title: formData.title, category: formData.category, description: formData.description,
+                benefits_description: formData.benefits_description, eligibility_criteria: formData.eligibility_criteria,
+                required_documents: formData.required_documents.split('\n').filter(Boolean), status: formData.status
+            }
+            const url = editingScheme ? `/api/schemes/${editingScheme.id}` : '/api/schemes'
             const method = editingScheme ? 'PUT' : 'POST'
-
-            const response = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(schemeData) // Changed payload to schemeData
-            })
-
+            const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(schemeData) })
             if (!response.ok) {
                 const error = await response.json()
                 throw new Error(error.message || 'Failed to save scheme')
             }
-
             setIsCreateOpen(false)
             resetForm()
             router.refresh()
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "An error occurred"
-            alert(message)
-        } finally {
-            setIsLoading(false)
-        }
+            alert(error instanceof Error ? error.message : "An error occurred")
+        } finally { setIsLoading(false) }
     }
 
     const handleToggleStatus = async (id: string, currentStatus: SchemeStatus) => {
         const newStatus = currentStatus === 'active' ? 'inactive' : 'active'
-
         try {
-            const response = await fetch(`/api/schemes/${id}/status`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: newStatus })
-            })
-
-            if (!response.ok) {
-                throw new Error('Failed to toggle status')
-            }
-
+            const response = await fetch(`/api/schemes/${id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: newStatus }) })
+            if (!response.ok) throw new Error('Failed to toggle status')
             router.refresh()
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "An error occurred"
-            alert(message)
-        }
+        } catch (error: unknown) { alert(error instanceof Error ? error.message : "An error occurred") }
     }
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure you want to delete this scheme? This action cannot be undone.')) {
-            return
-        }
-
+        if (!confirm('Are you sure you want to delete this scheme?')) return
         try {
-            const response = await fetch(`/api/schemes/${id}`, {
-                method: 'DELETE'
-            })
-
-            if (!response.ok) {
-                throw new Error('Failed to delete scheme')
-            }
-
+            const response = await fetch(`/api/schemes/${id}`, { method: 'DELETE' })
+            if (!response.ok) throw new Error('Failed to delete scheme')
             router.refresh()
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "An error occurred"
-            alert(message)
-        }
+        } catch (error: unknown) { alert(error instanceof Error ? error.message : "An error occurred") }
     }
 
     const getStatusBadge = (status: SchemeStatus) => {
-        const variants: Record<SchemeStatus, "default" | "success" | "secondary"> = {
-            active: "success",
-            inactive: "secondary",
-            draft: "default"
-        }
-
+        const variants: Record<SchemeStatus, "default" | "success" | "warning"> = { active: "success", inactive: "default", draft: "warning" }
         return <Badge variant={variants[status]}>{status.toUpperCase()}</Badge>
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                    <h2 className="text-2xl font-bold">Scheme Management</h2>
-                    <p className="text-muted-foreground">Create and manage government schemes</p>
+                    <h2 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700 }}>Scheme Management</h2>
+                    <p style={{ color: 'var(--text-secondary)' }}>Create and manage government schemes</p>
                 </div>
-                <Dialog open={isCreateOpen} onOpenChange={(open) => {
-                    setIsCreateOpen(open)
-                    if (!open) resetForm()
-                }}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <Plus className="h-4 w-4 mr-2" />
-                            Create Scheme
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                        <DialogHeader>
-                            <DialogTitle>{editingScheme ? 'Edit Scheme' : 'Create New Scheme'}</DialogTitle>
-                            <DialogDescription>
-                                {editingScheme ? 'Update scheme details' : 'Add a new government scheme or subsidy'}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label>Scheme Title</Label>
-                                    <Input
-                                        value={formData.title || ''}
-                                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Category</Label>
-                                    <Input
-                                        value={formData.category || ''}
-                                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="description">Description *</Label>
-                                <Textarea
-                                    id="description"
-                                    required
-                                    rows={3}
-                                    value={formData.description}
-                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="benefits_description">Benefits Description *</Label>
-                                <Textarea
-                                    id="benefits_description"
-                                    required
-                                    rows={3}
-                                    placeholder="₹6000 per year&#10;Direct Bank Transfer"
-                                    value={formData.benefits_description}
-                                    onChange={(e) => setFormData({ ...formData, benefits_description: e.target.value })}
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="eligibility">Eligibility Criteria *</Label>
-                                <Textarea
-                                    id="eligibility"
-                                    required
-                                    rows={5}
-                                    placeholder='Occupation: &#10;Max Annual Income: &#10;Residence: '
-                                    value={formData.eligibility_criteria}
-                                    onChange={(e) => setFormData({ ...formData, eligibility_criteria: e.target.value })}
-                                    className="font-mono text-sm"
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="required_documents">Required Documents (one per line)</Label>
-                                <Textarea
-                                    id="required_documents"
-                                    rows={3}
-                                    placeholder="Aadhar Card&#10;PAN Card&#10;Income Certificate"
-                                    value={formData.required_documents}
-                                    onChange={(e) => setFormData({ ...formData, required_documents: e.target.value })}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="status">Status *</Label>
-                                    <Select
-                                        value={formData.status}
-                                        onValueChange={(v) => setFormData({ ...formData, status: v as SchemeStatus })}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="draft">Draft</SelectItem>
-                                            <SelectItem value="active">Active</SelectItem>
-                                            <SelectItem value="inactive">Inactive</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-
-                            <DialogFooter>
-                                <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
-                                    Cancel
-                                </Button>
-                                <Button type="submit" disabled={isLoading}>
-                                    {isLoading ? 'Saving...' : editingScheme ? 'Update' : 'Create'}
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
+                <Button onClick={() => { resetForm(); setIsCreateOpen(true) }}>+ Create Scheme</Button>
             </div>
+
+            <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); if (!open) resetForm() }}>
+                <DialogContent style={{ maxWidth: 640, maxHeight: '90vh', overflowY: 'auto' }}>
+                    <DialogHeader>
+                        <DialogTitle>{editingScheme ? 'Edit Scheme' : 'Create New Scheme'}</DialogTitle>
+                        <DialogDescription>{editingScheme ? 'Update scheme details' : 'Add a new government scheme or subsidy'}</DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
+                            <div className="form-group"><Label>Scheme Title</Label><Input value={formData.title || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} /></div>
+                            <div className="form-group"><Label>Category</Label><Input value={formData.category || ''} onChange={(e) => setFormData({ ...formData, category: e.target.value })} /></div>
+                        </div>
+                        <div className="form-group"><Label>Description *</Label><Textarea required rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} /></div>
+                        <div className="form-group"><Label>Benefits Description *</Label><Textarea required rows={3} placeholder="₹6000 per year&#10;Direct Bank Transfer" value={formData.benefits_description} onChange={(e) => setFormData({ ...formData, benefits_description: e.target.value })} /></div>
+                        <div className="form-group"><Label>Eligibility Criteria *</Label><Textarea required rows={5} placeholder='Occupation: &#10;Max Annual Income: &#10;Residence: ' value={formData.eligibility_criteria} onChange={(e) => setFormData({ ...formData, eligibility_criteria: e.target.value })} style={{ fontFamily: 'monospace', fontSize: 'var(--text-sm)' }} /></div>
+                        <div className="form-group"><Label>Required Documents (one per line)</Label><Textarea rows={3} placeholder="Aadhar Card&#10;PAN Card&#10;Income Certificate" value={formData.required_documents} onChange={(e) => setFormData({ ...formData, required_documents: e.target.value })} /></div>
+                        <div className="form-group">
+                            <Label>Status *</Label>
+                            <select className="select" value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value as SchemeStatus })}>
+                                <option value="draft">Draft</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>Cancel</Button>
+                            <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving...' : editingScheme ? 'Update' : 'Create'}</Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             <Card>
                 <CardHeader>
@@ -327,62 +162,34 @@ export function SchemeManagement({ schemes: initialSchemes }: SchemeManagementPr
                                 <TableHead>Title</TableHead>
                                 <TableHead>Category</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Applications</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead style={{ textAlign: 'right' }}>Applications</TableHead>
+                                <TableHead style={{ textAlign: 'right' }}>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {schemes.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center text-muted-foreground">
-                                        No schemes found. Create your first scheme to get started.
-                                    </TableCell>
+                                    <TableCell colSpan={5} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>No schemes found. Create your first scheme to get started.</TableCell>
                                 </TableRow>
                             ) : (
                                 schemes.map((scheme) => (
                                     <TableRow key={scheme.id}>
-                                        <TableCell className="font-medium">{scheme.title}</TableCell>
-                                        <TableCell className="text-sm text-muted-foreground">{scheme.category}</TableCell>
+                                        <TableCell style={{ fontWeight: 500 }}>{scheme.title}</TableCell>
+                                        <TableCell style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{scheme.category}</TableCell>
                                         <TableCell>{getStatusBadge(scheme.status)}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Users className="h-4 w-4 text-muted-foreground" />
-                                                <span className="font-medium">{scheme.application_count || 0}</span>
-                                                {scheme.pending_count ? (
-                                                    <Badge variant="default" className="ml-2">
-                                                        {scheme.pending_count} pending
-                                                    </Badge>
-                                                ) : null}
+                                        <TableCell style={{ textAlign: 'right' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+                                                <span style={{ fontWeight: 500 }}>{scheme.application_count || 0}</span>
+                                                {scheme.pending_count ? <Badge>{scheme.pending_count} pending</Badge> : null}
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleToggleStatus(scheme.id, scheme.status)}
-                                                    title={scheme.status === 'active' ? 'Deactivate' : 'Activate'}
-                                                >
-                                                    {scheme.status === 'active' ? (
-                                                        <ToggleRight className="h-4 w-4 text-green-600" />
-                                                    ) : (
-                                                        <ToggleLeft className="h-4 w-4 text-gray-400" />
-                                                    )}
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+                                                <Button variant="ghost" size="icon" onClick={() => handleToggleStatus(scheme.id, scheme.status)} title={scheme.status === 'active' ? 'Deactivate' : 'Activate'}>
+                                                    {scheme.status === 'active' ? '🟢' : '⚪'}
                                                 </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleEdit(scheme)}
-                                                >
-                                                    <Edit className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleDelete(scheme.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
+                                                <Button variant="ghost" size="icon" onClick={() => handleEdit(scheme)}>✏️</Button>
+                                                <Button variant="ghost" size="icon" onClick={() => handleDelete(scheme.id)} style={{ color: 'var(--color-danger)' }}>🗑️</Button>
                                             </div>
                                         </TableCell>
                                     </TableRow>

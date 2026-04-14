@@ -1,13 +1,12 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Lock, UserCircle } from "lucide-react"
 
 export default function StaffLoginPage() {
     const [email, setEmail] = useState("")
@@ -20,10 +19,7 @@ export default function StaffLoginPage() {
         e.preventDefault()
         setLoading(true)
 
-        const { error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-        })
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
 
         if (error) {
             alert(error.message)
@@ -31,7 +27,6 @@ export default function StaffLoginPage() {
             return
         }
 
-        // Check role and redirect
         const { data: { user } } = await supabase.auth.getUser()
         if (user) {
             const { data: profile } = await supabase
@@ -55,54 +50,86 @@ export default function StaffLoginPage() {
     }
 
     return (
-        <div className="flex items-center justify-center min-h-[calc(100vh-200px)] bg-slate-50">
-            <Card className="w-[400px] border-gov-navy-900 border-t-4 shadow-lg">
-                <CardHeader>
-                    <div className="flex justify-center mb-4">
-                        <div className="h-12 w-12 bg-gov-navy-50 rounded-full flex items-center justify-center">
-                            <Lock className="h-6 w-6 text-gov-navy-900" />
-                        </div>
+        <div style={{
+            display: 'flex',
+            minHeight: 'calc(100vh - 200px)',
+            borderRadius: 'var(--radius-2xl)',
+            overflow: 'hidden',
+            margin: 'calc(-1 * var(--space-8)) calc(-1 * var(--space-4))',
+        }}>
+            {/* Left - Branding (dark navy variant for staff) */}
+            <div className="hide-mobile" style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                padding: 'var(--space-12)',
+                position: 'relative',
+                overflow: 'hidden',
+                background: 'linear-gradient(135deg, var(--color-navy-950) 0%, var(--color-navy-800) 50%, var(--color-navy-700) 100%)',
+                color: 'white',
+            }}>
+                <div style={{ position: 'absolute', top: -60, right: -60, width: 250, height: 250, borderRadius: '50%', background: 'rgba(245, 158, 11, 0.1)', filter: 'blur(70px)' }} />
+                <div style={{ position: 'relative', zIndex: 1 }}>
+                    <div style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: '50%',
+                        background: 'rgba(255,255,255,0.1)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 'var(--space-6)',
+                    }}>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        </svg>
                     </div>
-                    <CardTitle className="text-center text-2xl font-heading text-gov-navy-900">Internal Portal</CardTitle>
-                    <CardDescription className="text-center">Restricted access for authorized staff only</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={handleLogin} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label>Official Email ID</Label>
-                            <Input
-                                type="email"
-                                placeholder="name@gov.in"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label>Secure Password</Label>
-                            <Input
-                                type="password"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <Button type="submit" className="w-full bg-gov-navy-900 hover:bg-gov-navy-800" disabled={loading}>
-                            {loading ? "Authenticating..." : "Secure Login"}
-                        </Button>
-                    </form>
-                </CardContent>
-                <CardFooter className="flex flex-col gap-4 bg-muted/20 border-t pt-6">
-                    <p className="text-xs text-muted-foreground text-center">
-                        Unauthorized access is prohibited and monitored.
+                    <h1 style={{ fontSize: 'var(--text-4xl)', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, marginBottom: 'var(--space-4)' }}>
+                        Internal Portal
+                    </h1>
+                    <p style={{ fontSize: 'var(--text-lg)', opacity: 0.7, maxWidth: 400, lineHeight: 1.6 }}>
+                        Restricted access for authorized government staff. Review applications, analyze data, and manage the platform.
                     </p>
-                    <a href="/login" className="text-sm text-gov-blue hover:underline flex items-center gap-2">
-                        <UserCircle className="h-4 w-4" />
-                        Go to Citizen Login
-                    </a>
-                </CardFooter>
-            </Card>
+                </div>
+            </div>
+
+            {/* Right - Form */}
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-8)', background: 'var(--bg-primary)' }}>
+                <div className="animate-fadeInUp" style={{ width: '100%', maxWidth: 380 }}>
+                    <Card>
+                        <CardHeader style={{ textAlign: 'center' }}>
+                            <CardTitle style={{ fontSize: 'var(--text-2xl)' }}>Staff Login</CardTitle>
+                            <CardDescription>Restricted access for authorized staff only</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                                <div className="form-group">
+                                    <Label>Official Email ID</Label>
+                                    <Input type="email" placeholder="name@gov.in" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                                </div>
+                                <div className="form-group">
+                                    <Label>Secure Password</Label>
+                                    <Input type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                                </div>
+                                <Button type="submit" disabled={loading} style={{ width: '100%' }}>
+                                    {loading ? "Authenticating..." : "Secure Login"}
+                                </Button>
+                            </form>
+                            <div style={{ marginTop: 'var(--space-4)', textAlign: 'center' }}>
+                                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', marginBottom: 'var(--space-3)' }}>
+                                    Unauthorized access is prohibited and monitored.
+                                </p>
+                                <a href="/login" style={{ fontSize: 'var(--text-sm)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)' }}>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    Go to Citizen Login
+                                </a>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
         </div>
     )
 }

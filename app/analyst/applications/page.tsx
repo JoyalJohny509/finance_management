@@ -20,7 +20,6 @@ export default async function AnalystApplicationsPage() {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
-    // Default to 'analyst' if not found, though middleware should catch this
     let userRole = 'analyst'
     if (user) {
         const { data: profile } = await supabase
@@ -32,12 +31,11 @@ export default async function AnalystApplicationsPage() {
     }
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500">
+        <div className="animate-fadeInUp" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
             <div>
-                <h1 className="text-3xl font-heading font-bold text-gov-navy-900">Application Management</h1>
-                <p className="text-muted-foreground mt-1">Review and process citizen applications for government schemes</p>
+                <h1 className="heading" style={{ fontSize: 'var(--text-3xl)' }}>Application Management</h1>
+                <p style={{ color: 'var(--text-secondary)', marginTop: 'var(--space-1)' }}>Review and process citizen applications for government schemes</p>
             </div>
-
             <ApplicationReview
                 applications={data.applications}
                 schemes={data.reviewSchemes}

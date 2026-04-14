@@ -2,9 +2,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
-import { motion } from 'framer-motion'
-import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils'
 
 export interface KPICardProps {
     title: string
@@ -23,91 +20,55 @@ export interface KPICardProps {
     className?: string
 }
 
-export function KPICard({
-    title,
-    value,
-    unit = 'number',
-    currency = 'INR',
-    trend,
-    change,
-    className,
-}: KPICardProps) {
-    const formatValue = () => {
-        switch (unit) {
-            case 'currency':
-                return formatCurrency(value, currency)
-            case 'percentage':
-                return formatPercentage(value)
-            case 'number':
-            default:
-                return formatNumber(value)
-        }
+function formatValue(value: number, unit: string, currency: string) {
+    switch (unit) {
+        case 'currency':
+            return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value)
+        case 'percentage':
+            return `${value.toFixed(1)}%`
+        default:
+            return new Intl.NumberFormat('en-IN').format(value)
     }
+}
 
-    const getTrendIcon = () => {
-        if (!trend) return null
-
-        switch (trend.direction) {
-            case 'up':
-                return <TrendingUp className="h-4 w-4 text-green-600" />
-            case 'down':
-                return <TrendingDown className="h-4 w-4 text-red-600" />
-            case 'stable':
-                return <Minus className="h-4 w-4 text-gray-600" />
-        }
-    }
-
-    const getTrendColor = () => {
-        if (!trend) return 'default'
-
-        switch (trend.direction) {
-            case 'up':
-                return 'success'
-            case 'down':
-                return 'destructive'
-            case 'stable':
-                return 'secondary'
-        }
-    }
+export function KPICard({ title, value, unit = 'number', currency = 'INR', trend, change, className }: KPICardProps) {
+    const trendIcon = trend?.direction === 'up' ? '↑' : trend?.direction === 'down' ? '↓' : '→'
+    const trendVariant = trend?.direction === 'up' ? 'success' : trend?.direction === 'down' ? 'danger' : 'default'
+    const trendColor = trend?.direction === 'up' ? 'var(--color-success)' : trend?.direction === 'down' ? 'var(--color-danger)' : 'var(--text-tertiary)'
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className={className}
-        >
-            <Card className="hover:shadow-md transition-shadow">
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
+        <div className={`animate-fadeInUp ${className || ''}`}>
+            <Card style={{ position: 'relative', overflow: 'hidden' }}>
+                <CardHeader style={{ paddingBottom: 'var(--space-2)' }}>
+                    <CardTitle style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-secondary)' }}>
                         {title}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-2">
-                        <div className="text-2xl font-bold">{formatValue()}</div>
-
-                        <div className="flex items-center gap-2">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                        <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 700 }}>{formatValue(value, unit, currency)}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                             {trend && (
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                <Badge variant={getTrendColor() as any} className="flex items-center gap-1">
-                                    {getTrendIcon()}
-                                    <span className="text-xs">
-                                        {trend.label || trend.direction}
-                                    </span>
+                                <Badge variant={trendVariant as "default" | "success" | "danger"} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-xs)' }}>
+                                    <span>{trendIcon}</span>
+                                    <span>{trend.label || trend.direction}</span>
                                 </Badge>
                             )}
-
                             {change && (
-                                <span className="text-xs text-muted-foreground">
-                                    {change.value > 0 ? '+' : ''}
-                                    {formatPercentage(change.value, 1)} {change.period}
+                                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
+                                    {change.value > 0 ? '+' : ''}{change.value.toFixed(1)}% {change.period}
                                 </span>
                             )}
                         </div>
                     </div>
                 </CardContent>
+                {/* Bottom accent */}
+                <div style={{
+                    position: 'absolute', bottom: 0, left: 0, right: 0, height: 3,
+                    background: `linear-gradient(90deg, ${trendColor}, transparent)`,
+                    borderRadius: '0 0 var(--radius-xl) var(--radius-xl)', opacity: 0.5,
+                }} />
             </Card>
-        </motion.div>
+        </div>
     )
 }

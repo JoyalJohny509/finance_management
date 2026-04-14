@@ -1,67 +1,84 @@
 "use client"
 
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from "recharts"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 interface TrendChartProps {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    data: any[]
     title: string
     description?: string
-    xAxisKey: string
-    lines: {
-        key: string
-        color: string
-        name?: string
-    }[]
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    data: any[]
+    xAxisKey?: string
+    lines?: { key: string; color: string }[]
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function TrendChart({ data, title, description, xAxisKey, lines }: TrendChartProps) {
+export function TrendChart({ title, description, data, xAxisKey = 'label', lines }: TrendChartProps) {
     return (
-        <Card className="col-span-4">
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                {description && <CardDescription>{description}</CardDescription>}
-            </CardHeader>
-            <CardContent className="pl-2">
-                <div className="h-[350px] w-full">
+        <div className="card" style={{ padding: 'var(--space-6)' }}>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
+                <h3 style={{
+                    fontWeight: 600,
+                    fontSize: 'var(--text-lg)',
+                    color: 'var(--text-primary)',
+                }}>
+                    {title}
+                </h3>
+                {description && (
+                    <p style={{
+                        fontSize: 'var(--text-sm)',
+                        color: 'var(--text-secondary)',
+                        marginTop: 'var(--space-1)',
+                    }}>
+                        {description}
+                    </p>
+                )}
+            </div>
+
+            {data.length > 0 ? (
+                <div style={{ width: '100%', height: 320 }}>
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
                             <XAxis
                                 dataKey={xAxisKey}
-                                stroke="#888888"
-                                fontSize={12}
-                                tickLine={false}
-                                axisLine={false}
+                                tick={{ fill: 'var(--text-tertiary)', fontSize: 12 }}
+                                axisLine={{ stroke: 'var(--border-color)' }}
+                                tickLine={{ stroke: 'var(--border-color)' }}
                             />
                             <YAxis
-                                stroke="#888888"
-                                fontSize={12}
-                                tickLine={false}
-                                axisLine={false}
-                                tickFormatter={(value) => `${value}`}
+                                tick={{ fill: 'var(--text-tertiary)', fontSize: 12 }}
+                                axisLine={{ stroke: 'var(--border-color)' }}
+                                tickLine={{ stroke: 'var(--border-color)' }}
                             />
                             <Tooltip
-                                contentStyle={{ borderRadius: "8px", border: "1px solid #e2e8f0" }}
+                                contentStyle={{
+                                    background: 'var(--bg-elevated)',
+                                    border: '1px solid var(--border-color)',
+                                    borderRadius: 'var(--radius-lg)',
+                                    boxShadow: 'var(--shadow-lg)',
+                                    fontSize: 13,
+                                }}
                             />
-                            <Legend verticalAlign="top" height={36} />
-                            {lines.map((line) => (
+                            <Legend />
+                            {lines?.map((line) => (
                                 <Line
                                     key={line.key}
                                     type="monotone"
                                     dataKey={line.key}
                                     stroke={line.color}
                                     strokeWidth={2}
-                                    activeDot={{ r: 8 }}
-                                    name={line.name || line.key}
+                                    dot={{ r: 3, fill: line.color }}
+                                    activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff' }}
                                 />
                             ))}
                         </LineChart>
                     </ResponsiveContainer>
                 </div>
-            </CardContent>
-        </Card>
+            ) : (
+                <div className="empty-state" style={{ padding: 'var(--space-8)' }}>
+                    <div className="empty-state-title">No chart data available</div>
+                    <div className="empty-state-text">Data will appear once metrics are recorded.</div>
+                </div>
+            )}
+        </div>
     )
 }

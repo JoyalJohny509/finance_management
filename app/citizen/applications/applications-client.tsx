@@ -1,8 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import type { ComponentType } from "react"
-import * as React from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -13,7 +11,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
-import { CheckCircle, XCircle, Clock, Eye, FileText } from "lucide-react"
 import type { ApplicationWithDetails, ApplicationStatus } from "@/lib/types/schemes"
 import { format } from "date-fns"
 
@@ -26,111 +23,84 @@ export function MyApplicationsClient({ applications }: MyApplicationsClientProps
     const [isDetailsOpen, setIsDetailsOpen] = useState(false)
 
     const getStatusConfig = (status: ApplicationStatus) => {
-        const config: Record<ApplicationStatus, { variant: "default" | "success" | "destructive" | "secondary"; icon: ComponentType<{ className?: string }>; color: string }> = {
-            pending: { variant: "default", icon: Clock, color: "text-yellow-600" },
-            submitted: { variant: "default", icon: Clock, color: "text-blue-600" },
-            under_review: { variant: "secondary", icon: Eye, color: "text-blue-600" },
-            forwarded_to_admin: { variant: "secondary", icon: Eye, color: "text-purple-600" },
-            approved: { variant: "success", icon: CheckCircle, color: "text-green-600" },
-            rejected: { variant: "destructive", icon: XCircle, color: "text-red-600" }
+        const config: Record<ApplicationStatus, { variant: "default" | "success" | "danger" | "info" | "warning"; color: string; label: string }> = {
+            pending: { variant: "warning", color: "var(--color-warning)", label: "Pending" },
+            submitted: { variant: "info", color: "var(--color-info)", label: "Submitted" },
+            under_review: { variant: "info", color: "var(--color-info)", label: "Under Review" },
+            forwarded_to_admin: { variant: "info", color: "var(--accent)", label: "Forwarded" },
+            approved: { variant: "success", color: "var(--color-success)", label: "Approved" },
+            rejected: { variant: "danger", color: "var(--color-danger)", label: "Rejected" },
         }
-
-        return config[status] || { variant: "default", icon: Clock, color: "text-gray-600" }
-    }
-
-    const openDetails = (app: ApplicationWithDetails) => {
-        setSelectedApp(app)
-        setIsDetailsOpen(true)
+        return config[status] || { variant: "default" as const, color: "var(--text-tertiary)", label: status }
     }
 
     if (applications.length === 0) {
         return (
-            <Card>
-                <CardContent className="py-12 text-center">
-                    <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold mb-2">No Applications Yet</h3>
-                    <p className="text-muted-foreground mb-4">
-                        You haven&apos;t applied for any schemes yet.
-                    </p>
-                    <Button asChild>
-                        <a href="/citizen/schemes">Browse Schemes</a>
-                    </Button>
-                </CardContent>
-            </Card>
+            <div className="empty-state">
+                <svg className="empty-state-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ opacity: 0.4 }}>
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <div className="empty-state-title">No Applications Yet</div>
+                <p className="empty-state-text">You haven&apos;t applied for any schemes yet.</p>
+                <Button style={{ marginTop: 'var(--space-4)' }}>
+                    <a href="/citizen/schemes">Browse Schemes</a>
+                </Button>
+            </div>
         )
     }
 
     return (
         <>
-            <div className="grid gap-4">
+            <div className="stagger-children" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
                 {applications.map((app) => {
                     const statusConfig = getStatusConfig(app.status)
-                    const Icon = statusConfig.icon
-
                     return (
-                        <Card key={app.id} className="hover:shadow-md transition-shadow">
+                        <Card key={app.id}>
                             <CardHeader>
-                                <div className="flex justify-between items-start">
-                                    <div className="flex-1">
-                                        <CardTitle className="text-xl">{app.scheme?.title}</CardTitle>
-                                        <CardDescription className="mt-1">
-                                            {app.scheme?.category}
-                                        </CardDescription>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <div style={{ flex: 1 }}>
+                                        <CardTitle style={{ fontSize: 'var(--text-xl)' }}>{app.scheme?.title}</CardTitle>
+                                        <CardDescription style={{ marginTop: 4 }}>{app.scheme?.category}</CardDescription>
                                     </div>
-                                    <Badge variant={statusConfig.variant} className="flex items-center gap-1">
-                                        <Icon className="h-3 w-3" />
-                                        {app.status.replace('_', ' ').toUpperCase()}
+                                    <Badge variant={statusConfig.variant}>
+                                        <span className="status-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: statusConfig.color }} />
+                                        {statusConfig.label}
                                     </Badge>
                                 </div>
                             </CardHeader>
                             <CardContent>
-                                <div className="space-y-4">
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
                                     {/* Timeline */}
-                                    <div className="flex items-start gap-4">
-                                        <div className="flex flex-col items-center">
-                                            <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
-                                                <CheckCircle className="h-4 w-4 text-blue-600" />
+                                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)' }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                                            <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--color-info-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-info)" strokeWidth="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                                             </div>
                                             {app.reviewed_at && (
                                                 <>
-                                                    <div className="w-0.5 h-8 bg-gray-200" />
-                                                    <div className={`h-8 w-8 rounded-full flex items-center justify-center ${app.status === 'approved' ? 'bg-green-100' : 'bg-red-100'
-                                                        }`}>
-                                                        <Icon className={`h-4 w-4 ${statusConfig.color}`} />
+                                                    <div style={{ width: 2, height: 32, background: 'var(--border-color)' }} />
+                                                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: app.status === 'approved' ? 'var(--color-success-light)' : 'var(--color-danger-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        <span style={{ color: statusConfig.color, fontSize: 14 }}>{app.status === 'approved' ? '✓' : '✗'}</span>
                                                     </div>
                                                 </>
                                             )}
                                         </div>
-                                        <div className="flex-1 space-y-4">
+                                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
                                             <div>
-                                                <p className="font-medium">Application Submitted</p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {format(new Date(app.submitted_at), 'PPP')}
-                                                </p>
+                                                <p style={{ fontWeight: 500 }}>Application Submitted</p>
+                                                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{format(new Date(app.submitted_at), 'PPP')}</p>
                                             </div>
                                             {app.reviewed_at && (
                                                 <div>
-                                                    <p className="font-medium">
-                                                        {app.status === 'approved' ? 'Approved' : 'Rejected'}
-                                                    </p>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {format(new Date(app.reviewed_at), 'PPP')}
-                                                    </p>
-                                                    {app.review_notes && (
-                                                        <p className="text-sm mt-2 italic">
-                                                            &quot;{app.review_notes}&quot;
-                                                        </p>
-                                                    )}
+                                                    <p style={{ fontWeight: 500 }}>{app.status === 'approved' ? 'Approved' : 'Rejected'}</p>
+                                                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{format(new Date(app.reviewed_at), 'PPP')}</p>
+                                                    {app.review_notes && <p style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--space-2)', fontStyle: 'italic' }}>&quot;{app.review_notes}&quot;</p>}
                                                 </div>
                                             )}
                                         </div>
                                     </div>
-
-                                    {/* Action Button */}
-                                    <div className="flex justify-end pt-4 border-t">
-                                        <Button variant="outline" onClick={() => openDetails(app)}>
-                                            View Details
-                                        </Button>
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-color)' }}>
+                                        <Button variant="outline" onClick={() => { setSelectedApp(app); setIsDetailsOpen(true) }}>View Details</Button>
                                     </div>
                                 </div>
                             </CardContent>
@@ -141,74 +111,42 @@ export function MyApplicationsClient({ applications }: MyApplicationsClientProps
 
             {/* Details Dialog */}
             <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-                <DialogContent className="max-w-2xl">
+                <DialogContent style={{ maxWidth: 640 }}>
                     <DialogHeader>
                         <DialogTitle>Application Details</DialogTitle>
-                        <DialogDescription>
-                            Complete information about your application
-                        </DialogDescription>
+                        <DialogDescription>Complete information about your application</DialogDescription>
                     </DialogHeader>
-
                     {selectedApp && (
-                        <div className="space-y-6">
-                            {/* Scheme Info */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
                             <div>
-                                <h3 className="font-semibold text-lg mb-2">{selectedApp.scheme?.title}</h3>
-                                <p className="text-sm text-muted-foreground">{selectedApp.scheme?.category}</p>
-                                <p className="text-sm mt-2">{selectedApp.scheme?.description}</p>
+                                <h3 style={{ fontWeight: 600, fontSize: 'var(--text-lg)', marginBottom: 'var(--space-2)' }}>{selectedApp.scheme?.title}</h3>
+                                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{selectedApp.scheme?.category}</p>
+                                <p style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--space-2)' }}>{selectedApp.scheme?.description}</p>
                             </div>
-
-                            {/* Status */}
                             <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Status</p>
-                                <Badge variant={getStatusConfig(selectedApp.status).variant} className="flex items-center gap-1 w-fit">
-                                    {React.createElement(getStatusConfig(selectedApp.status).icon, { className: "h-3 w-3" })}
-                                    {selectedApp.status.replace('_', ' ').toUpperCase()}
-                                </Badge>
+                                <p style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 'var(--space-1)' }}>Status</p>
+                                <Badge variant={getStatusConfig(selectedApp.status).variant}>{getStatusConfig(selectedApp.status).label}</Badge>
                             </div>
-
-                            {/* Application Data */}
                             <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-2">Submitted Information</p>
-                                <div className="bg-muted p-4 rounded-lg space-y-2">
+                                <p style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 'var(--space-2)' }}>Submitted Information</p>
+                                <div style={{ background: 'var(--bg-tertiary)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                                     {Object.entries(selectedApp.application_data).map(([key, value]) => (
-                                        <div key={key} className="flex justify-between text-sm">
-                                            <span className="font-medium capitalize">{key.replace(/_/g, ' ')}:</span>
+                                        <div key={key} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-sm)' }}>
+                                            <span style={{ fontWeight: 500, textTransform: 'capitalize' }}>{key.replace(/_/g, ' ')}:</span>
                                             <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
                                         </div>
                                     ))}
                                 </div>
                             </div>
-
-                            {/* Review Information */}
                             {selectedApp.reviewed_at && (
-                                <div>
-                                    <p className="text-sm font-medium text-muted-foreground mb-2">Review Information</p>
-                                    <div className={`p-4 rounded-lg ${selectedApp.status === 'approved' ? 'bg-green-50' : 'bg-red-50'
-                                        }`}>
-                                        <p className="text-sm">
-                                            <strong>Reviewed on:</strong> {format(new Date(selectedApp.reviewed_at), 'PPP')}
-                                        </p>
-                                        {selectedApp.reviewer && (
-                                            <p className="text-sm mt-1">
-                                                <strong>Reviewed by:</strong> {selectedApp.reviewer.full_name || selectedApp.reviewer.email}
-                                            </p>
-                                        )}
-                                        {selectedApp.review_notes && (
-                                            <p className="text-sm mt-2 italic">
-                                                &quot;{selectedApp.review_notes}&quot;
-                                            </p>
-                                        )}
-                                    </div>
+                                <div style={{ background: selectedApp.status === 'approved' ? 'var(--color-success-light)' : 'var(--color-danger-light)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)' }}>
+                                    <p style={{ fontSize: 'var(--text-sm)' }}><strong>Reviewed on:</strong> {format(new Date(selectedApp.reviewed_at), 'PPP')}</p>
+                                    {selectedApp.review_notes && <p style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--space-2)', fontStyle: 'italic' }}>&quot;{selectedApp.review_notes}&quot;</p>}
                                 </div>
                             )}
-
-                            {/* Pending Message */}
                             {selectedApp.status === 'pending' && (
-                                <div className="bg-blue-50 p-4 rounded-lg">
-                                    <p className="text-sm text-blue-800">
-                                        Your application is pending review. You will be notified once it has been processed.
-                                    </p>
+                                <div style={{ background: 'var(--color-info-light)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', fontSize: 'var(--text-sm)', color: 'var(--color-info)' }}>
+                                    Your application is pending review. You will be notified once it has been processed.
                                 </div>
                             )}
                         </div>

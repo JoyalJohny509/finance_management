@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Merriweather } from 'next/font/google'
+import { Inter } from 'next/font/google'
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/components/auth-provider"
 import { MainNav } from "@/components/main-nav"
@@ -7,18 +7,13 @@ import "./globals.css"
 import { Toaster } from "sonner"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
-const merriweather = Merriweather({
-    weight: ['300', '400', '700', '900'],
-    subsets: ['latin'],
-    variable: '--font-heading'
-})
 
 export const metadata: Metadata = {
     title: {
         template: '%s | Ministry of Finance',
         default: 'Ministry of Finance | Government of India',
     },
-    description: "Official Financial Data & Analytics Platform",
+    description: "Official Financial Data & Analytics Platform — Transparent governance through technology",
 }
 
 export default function RootLayout({
@@ -28,41 +23,56 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en" suppressHydrationWarning>
-            <body className={`${inter.variable} ${merriweather.variable} font-sans antialiased bg-background`}>
+            <body className={inter.variable} style={{ fontFamily: 'var(--font-sans)' }}>
                 <ThemeProvider
                     attribute="class"
-                    defaultTheme="light" // Government sites usually default to light for readability
+                    defaultTheme="light"
                     enableSystem
                     disableTransitionOnChange
                 >
                     <AuthProvider>
-                        <div className="min-h-screen flex flex-col">
+                        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
                             {/* Gov Banner */}
-                            <div className="bg-gov-navy-900 text-white text-xs py-1 px-4 text-center sm:text-left">
-                                <div className="container mx-auto">
+                            <div className="gov-banner">
+                                <div className="container">
                                     An Official Government of India Platform
                                 </div>
                             </div>
 
                             <MainNav />
 
-                            <main className="flex-1 container mx-auto py-8 px-4 md:px-6 lg:px-8">
-                                {children}
+                            <main className="flex-1" style={{ paddingTop: 'var(--space-8)', paddingBottom: 'var(--space-8)' }}>
+                                <div className="container">
+                                    {children}
+                                </div>
                             </main>
 
-                            <footer className="border-t bg-muted/30 mt-12">
-                                <div className="container mx-auto py-8 px-4 flex flex-col md:flex-row justify-between items-center text-sm text-muted-foreground">
-                                    <div className="flex flex-col gap-1">
-                                        <span className="font-semibold text-foreground">Ministry of Finance</span>
-                                        <span>Government of India</span>
+                            <footer style={{
+                                borderTop: '1px solid var(--border-color)',
+                                background: 'var(--bg-secondary)',
+                                marginTop: 'var(--space-12)'
+                            }}>
+                                <div className="container" style={{
+                                    padding: 'var(--space-8) var(--space-4)',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: 'var(--space-4)',
+                                    fontSize: 'var(--text-sm)',
+                                    color: 'var(--text-secondary)'
+                                }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Ministry of Finance</span>
+                                        <span style={{ fontSize: 'var(--text-xs)' }}>Government of India</span>
                                     </div>
-                                    <div className="flex gap-6 mt-4 md:mt-0">
-                                        <span>Privacy Policy</span>
-                                        <span>Terms of Use</span>
-                                        <span>Accessibility</span>
-                                        <span>Contact</span>
+                                    <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap' }}>
+                                        <span style={{ cursor: 'pointer', transition: 'color 0.2s' }}>Privacy Policy</span>
+                                        <span style={{ cursor: 'pointer', transition: 'color 0.2s' }}>Terms of Use</span>
+                                        <span style={{ cursor: 'pointer', transition: 'color 0.2s' }}>Accessibility</span>
+                                        <span style={{ cursor: 'pointer', transition: 'color 0.2s' }}>Contact</span>
                                     </div>
-                                    <div className="mt-4 md:mt-0">
+                                    <div style={{ fontSize: 'var(--text-xs)' }}>
                                         &copy; {new Date().getFullYear()} All rights reserved.
                                     </div>
                                 </div>

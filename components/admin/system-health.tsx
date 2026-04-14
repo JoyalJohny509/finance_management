@@ -2,8 +2,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Activity, Database, Cpu, AlertCircle, CheckCircle2 } from 'lucide-react'
-import { motion } from 'framer-motion'
 
 export interface SystemHealthProps {
     health: {
@@ -28,27 +26,9 @@ export interface SystemHealthProps {
 export function SystemHealth({ health }: SystemHealthProps) {
     const getStatusConfig = (status: 'healthy' | 'degraded' | 'down') => {
         switch (status) {
-            case 'healthy':
-                return {
-                    icon: CheckCircle2,
-                    variant: 'success' as const,
-                    color: 'text-green-600',
-                    label: 'Operational',
-                }
-            case 'degraded':
-                return {
-                    icon: AlertCircle,
-                    variant: 'warning' as const,
-                    color: 'text-amber-600',
-                    label: 'Degraded',
-                }
-            case 'down':
-                return {
-                    icon: AlertCircle,
-                    variant: 'destructive' as const,
-                    color: 'text-red-600',
-                    label: 'Down',
-                }
+            case 'healthy': return { icon: '✅', variant: 'success' as const, label: 'Operational' }
+            case 'degraded': return { icon: '⚠️', variant: 'warning' as const, label: 'Degraded' }
+            case 'down': return { icon: '🔴', variant: 'danger' as const, label: 'Down' }
         }
     }
 
@@ -56,7 +36,6 @@ export function SystemHealth({ health }: SystemHealthProps) {
         const days = Math.floor(seconds / 86400)
         const hours = Math.floor((seconds % 86400) / 3600)
         const minutes = Math.floor((seconds % 3600) / 60)
-
         if (days > 0) return `${days}d ${hours}h`
         if (hours > 0) return `${hours}h ${minutes}m`
         return `${minutes}m`
@@ -64,27 +43,21 @@ export function SystemHealth({ health }: SystemHealthProps) {
 
     const services = [
         {
-            name: 'Database',
-            icon: Database,
-            status: health.database.status,
+            name: 'Database', icon: '🗄️', status: health.database.status,
             metrics: [
                 { label: 'Response Time', value: `${health.database.responseTime}ms` },
                 { label: 'Connections', value: health.database.connections.toString() },
             ],
         },
         {
-            name: 'AI Service',
-            icon: Cpu,
-            status: health.aiService.status,
+            name: 'AI Service', icon: '🤖', status: health.aiService.status,
             metrics: [
                 { label: 'Response Time', value: `${health.aiService.responseTime}ms` },
                 { label: 'Last Check', value: new Date(health.aiService.lastCheck).toLocaleTimeString('en-IN') },
             ],
         },
         {
-            name: 'Application',
-            icon: Activity,
-            status: health.application.status,
+            name: 'Application', icon: '📊', status: health.application.status,
             metrics: [
                 { label: 'Uptime', value: formatUptime(health.application.uptime) },
                 { label: 'Memory', value: `${health.application.memoryUsage.toFixed(1)}%` },
@@ -92,67 +65,61 @@ export function SystemHealth({ health }: SystemHealthProps) {
         },
     ]
 
+    const allHealthy = health.database.status === 'healthy' && health.aiService.status === 'healthy' && health.application.status === 'healthy'
+
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Activity className="h-5 w-5" />
-                    System Health
-                </CardTitle>
+                <CardTitle style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>📊 System Health</CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid-3">
                     {services.map((service, index) => {
                         const config = getStatusConfig(service.status)
-                        const Icon = service.icon
-                        const StatusIcon = config.icon
-
                         return (
-                            <motion.div
-                                key={service.name}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.3, delay: index * 0.1 }}
-                                className="rounded-lg border p-4 space-y-3"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <Icon className="h-5 w-5 text-muted-foreground" />
-                                        <h4 className="font-semibold">{service.name}</h4>
+                            <div key={service.name} className="animate-fadeInUp" style={{
+                                border: '1px solid var(--border-color)',
+                                borderRadius: 'var(--radius-lg)',
+                                padding: 'var(--space-4)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 'var(--space-3)',
+                                animationDelay: `${index * 100}ms`,
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                                        <span>{service.icon}</span>
+                                        <h4 style={{ fontWeight: 600 }}>{service.name}</h4>
                                     </div>
                                     <Badge variant={config.variant}>
-                                        <StatusIcon className="h-3 w-3 mr-1" />
-                                        {config.label}
+                                        {config.icon} {config.label}
                                     </Badge>
                                 </div>
-
-                                <div className="space-y-2">
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                                     {service.metrics.map((metric) => (
-                                        <div key={metric.label} className="flex justify-between text-sm">
-                                            <span className="text-muted-foreground">{metric.label}</span>
-                                            <span className="font-medium">{metric.value}</span>
+                                        <div key={metric.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-sm)' }}>
+                                            <span style={{ color: 'var(--text-secondary)' }}>{metric.label}</span>
+                                            <span style={{ fontWeight: 500 }}>{metric.value}</span>
                                         </div>
                                     ))}
                                 </div>
-                            </motion.div>
+                            </div>
                         )
                     })}
                 </div>
 
-                <div className="mt-6 p-4 rounded-lg bg-muted/50">
-                    <h4 className="font-semibold text-sm mb-2">Overall System Status</h4>
-                    <div className="flex items-center gap-2">
-                        {health.database.status === 'healthy' &&
-                            health.aiService.status === 'healthy' &&
-                            health.application.status === 'healthy' ? (
+                <div style={{ marginTop: 'var(--space-6)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', background: 'var(--bg-tertiary)' }}>
+                    <h4 style={{ fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }}>Overall System Status</h4>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        {allHealthy ? (
                             <>
-                                <CheckCircle2 className="h-5 w-5 text-green-600" />
-                                <span className="text-sm">All systems operational</span>
+                                <span>✅</span>
+                                <span style={{ fontSize: 'var(--text-sm)' }}>All systems operational</span>
                             </>
                         ) : (
                             <>
-                                <AlertCircle className="h-5 w-5 text-amber-600" />
-                                <span className="text-sm">Some systems require attention</span>
+                                <span>⚠️</span>
+                                <span style={{ fontSize: 'var(--text-sm)' }}>Some systems require attention</span>
                             </>
                         )}
                     </div>

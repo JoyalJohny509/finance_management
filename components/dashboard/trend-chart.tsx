@@ -2,7 +2,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
-import { formatNumber, formatDate } from '@/lib/utils'
 
 export interface TrendChartProps {
     title: string
@@ -22,32 +21,24 @@ export interface TrendChartProps {
 }
 
 export function TrendChart({
-    title,
-    data,
-    dataKey = 'value',
-    valueFormatter,
-    type = 'line',
-    color = '#1e3a8a',
-    height = 300,
-    showGrid = true,
-    showLegend = false,
+    title, data, dataKey = 'value', valueFormatter,
+    type = 'line', color = '#1e3a8a', height = 300, showGrid = true, showLegend = false,
 }: TrendChartProps) {
-    const formatValue = (value: number) => {
-        if (valueFormatter) {
-            return valueFormatter(value)
-        }
-        return formatNumber(value)
-    }
+    const formatValue = (value: number) => valueFormatter ? valueFormatter(value) : new Intl.NumberFormat('en-IN').format(value)
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const CustomTooltip = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
             return (
-                <div className="rounded-lg border bg-background p-3 shadow-md">
-                    <p className="text-sm font-medium">{formatDate(label)}</p>
-                    <p className="text-sm text-muted-foreground">
-                        {formatValue(payload[0].value)}
-                    </p>
+                <div style={{
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--radius-lg)',
+                    padding: 'var(--space-3)',
+                    boxShadow: 'var(--shadow-lg)',
+                }}>
+                    <p style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{new Date(label).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{formatValue(payload[0].value)}</p>
                 </div>
             )
         }
@@ -56,21 +47,14 @@ export function TrendChart({
 
     const commonElements = (
         <>
-            {showGrid && (
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            )}
+            {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />}
             <XAxis
                 dataKey="date"
-                tickFormatter={(value) => {
-                    const date = new Date(value)
-                    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
-                }}
-                className="text-xs"
+                tickFormatter={(value) => new Date(value).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
+                tick={{ fill: 'var(--text-tertiary)', fontSize: 12 }}
+                axisLine={{ stroke: 'var(--border-color)' }}
             />
-            <YAxis
-                tickFormatter={formatValue}
-                className="text-xs"
-            />
+            <YAxis tickFormatter={formatValue} tick={{ fill: 'var(--text-tertiary)', fontSize: 12 }} axisLine={{ stroke: 'var(--border-color)' }} />
             <Tooltip content={<CustomTooltip />} />
             {showLegend && <Legend />}
         </>
@@ -86,28 +70,12 @@ export function TrendChart({
                     {type === 'area' ? (
                         <AreaChart data={data}>
                             {commonElements}
-                            <Area
-                                type="monotone"
-                                dataKey={dataKey}
-                                stroke={color}
-                                fill={color}
-                                fillOpacity={0.2}
-                                strokeWidth={2}
-                                dot={false}
-                                activeDot={{ r: 4 }}
-                            />
+                            <Area type="monotone" dataKey={dataKey} stroke={color} fill={color} fillOpacity={0.2} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
                         </AreaChart>
                     ) : (
                         <LineChart data={data}>
                             {commonElements}
-                            <Line
-                                type="monotone"
-                                dataKey={dataKey}
-                                stroke={color}
-                                strokeWidth={2}
-                                dot={false}
-                                activeDot={{ r: 4 }}
-                            />
+                            <Line type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
                         </LineChart>
                     )}
                 </ResponsiveContainer>

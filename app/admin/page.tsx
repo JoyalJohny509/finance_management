@@ -8,25 +8,14 @@ import { getAllApplications } from "@/lib/supabase/applications"
 import { getActiveSchemes } from "@/lib/supabase/schemes"
 import { updateUserRole, toggleUserActive, createUser } from "@/app/admin/actions"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Clock } from "lucide-react"
 
 export const revalidate = 0
 
 async function getAdminData() {
     const supabase = createClient()
-
-    // Fetch users
-    const { data: users } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .order('created_at', { ascending: false })
-
-    // Fetch all schemes with stats
+    const { data: users } = await supabase.from('user_profiles').select('*').order('created_at', { ascending: false })
     const schemes = await getAllSchemes()
-
-    // Fetch applications for review
     const applications = await getAllApplications()
-    // Fetch scheme details for the review component
     const activeSchemes = await getActiveSchemes()
 
     return {
@@ -41,13 +30,13 @@ export default async function AdminPage() {
     const data = await getAdminData()
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500">
+        <div className="animate-fadeInUp" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
             <div>
-                <h1 className="text-3xl font-heading font-bold text-gov-navy-900">Admin Console</h1>
-                <p className="text-muted-foreground mt-1">System management and final approvals</p>
+                <h1 className="heading" style={{ fontSize: 'var(--text-3xl)' }}>Admin Console</h1>
+                <p style={{ color: 'var(--text-secondary)', marginTop: 'var(--space-1)' }}>System management and final approvals</p>
             </div>
 
-            <Tabs defaultValue="approvals" className="space-y-4">
+            <Tabs defaultValue="approvals">
                 <TabsList>
                     <TabsTrigger value="approvals">Approvals & Review</TabsTrigger>
                     <TabsTrigger value="schemes">Schemes</TabsTrigger>
@@ -55,21 +44,19 @@ export default async function AdminPage() {
                     <TabsTrigger value="users">User Management</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="approvals" className="space-y-4">
-                    <div className="bg-card rounded-lg border p-1">
-                        <ApplicationReview
-                            applications={data.applications}
-                            schemes={data.reviewSchemes}
-                            userRole="admin"
-                        />
-                    </div>
+                <TabsContent value="approvals">
+                    <ApplicationReview
+                        applications={data.applications}
+                        schemes={data.reviewSchemes}
+                        userRole="admin"
+                    />
                 </TabsContent>
 
-                <TabsContent value="schemes" className="space-y-4">
+                <TabsContent value="schemes">
                     <SchemeManagement schemes={data.schemes} />
                 </TabsContent>
 
-                <TabsContent value="users" className="space-y-4">
+                <TabsContent value="users">
                     <UserManagement
                         users={data.users}
                         onUpdateRole={updateUserRole}
@@ -78,16 +65,20 @@ export default async function AdminPage() {
                     />
                 </TabsContent>
 
-                <TabsContent value="workshop" className="space-y-4">
+                <TabsContent value="workshop">
                     <Card>
                         <CardHeader>
                             <CardTitle>Staff Internal Workshop</CardTitle>
                             <CardDescription>Internal HR and Financial Services for Ministry Staff</CardDescription>
                         </CardHeader>
-                        <CardContent className="h-[300px] flex flex-col items-center justify-center border-2 border-dashed rounded-lg">
-                            <Clock className="h-12 w-12 text-muted-foreground mb-4" />
-                            <h3 className="text-lg font-semibold text-muted-foreground italic underline">Coming Soon: Leave Applications & Salary Checks</h3>
-                            <p className="text-sm text-muted-foreground mt-2">Integrating internal ministry HR systems...</p>
+                        <CardContent>
+                            <div className="empty-state" style={{ padding: 'var(--space-8)' }}>
+                                <span style={{ fontSize: 48, opacity: 0.4 }}>🕐</span>
+                                <h3 className="empty-state-title" style={{ fontStyle: 'italic', textDecoration: 'underline' }}>
+                                    Coming Soon: Leave Applications & Salary Checks
+                                </h3>
+                                <p className="empty-state-text">Integrating internal ministry HR systems...</p>
+                            </div>
                         </CardContent>
                     </Card>
                 </TabsContent>

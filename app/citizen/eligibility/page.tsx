@@ -6,108 +6,78 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ArrowRight, FileCheck } from "lucide-react"
 
 export default function EligibilityWizardPage() {
     const router = useRouter()
-
-    // Simplified state for the wizard
     const [age, setAge] = useState("")
     const [state, setState] = useState("Delhi")
     const [occupation, setOccupation] = useState("")
 
     const handleSubmit = () => {
-        // In a real app, we would pass these as query params to the schemes page
-        // or save to context. For now, we redirect to the main discovery page.
         router.push(`/citizen/schemes?age=${age}&occupation=${occupation}`)
     }
 
     return (
-        <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-5 duration-500">
-            <div className="text-center space-y-4">
-                <div className="mx-auto h-12 w-12 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center">
-                    <FileCheck className="h-6 w-6" />
+        <div className="animate-fadeInUp" style={{ maxWidth: 640, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-4)' }}>
+                <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--color-info-light)', color: 'var(--color-info)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
                 </div>
-                <h1 className="text-3xl font-heading font-bold text-gov-navy-900">Check Your Eligibility</h1>
-                <p className="text-lg text-muted-foreground">
+                <h1 className="heading" style={{ fontSize: 'var(--text-3xl)' }}>Check Your Eligibility</h1>
+                <p style={{ fontSize: 'var(--text-lg)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                     Answer a few questions to find government schemes you qualify for.
                     <br />
-                    <span className="text-sm">Your data is not stored and is used only for this check.</span>
+                    <span style={{ fontSize: 'var(--text-sm)' }}>Your data is not stored and is used only for this check.</span>
                 </p>
             </div>
 
-            <Card className="border-t-4 border-t-gov-blue shadow-gov">
+            <Card>
                 <CardHeader>
                     <CardTitle>Basic Information</CardTitle>
                     <CardDescription>All fields are optional, but help improve accuracy.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="grid md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
+                <CardContent style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-6)' }}>
+                        <div className="form-group">
                             <Label htmlFor="age">Age (Years)</Label>
-                            <Input
-                                id="age"
-                                type="number"
-                                placeholder="e.g. 35"
-                                value={age}
-                                onChange={e => setAge(e.target.value)}
-                            />
+                            <Input id="age" type="number" placeholder="e.g. 35" value={age} onChange={e => setAge(e.target.value)} />
                         </div>
-                        <div className="space-y-2">
+                        <div className="form-group">
                             <Label htmlFor="state">State / Territory</Label>
-                            <Select value={state} onValueChange={setState}>
-                                <SelectTrigger id="state">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Delhi">Delhi</SelectItem>
-                                    <SelectItem value="Maharashtra">Maharashtra</SelectItem>
-                                    <SelectItem value="Uttar Pradesh">Uttar Pradesh</SelectItem>
-                                    <SelectItem value="Karnataka">Karnataka</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            <select id="state" className="select" value={state} onChange={e => setState(e.target.value)}>
+                                <option value="Delhi">Delhi</option>
+                                <option value="Maharashtra">Maharashtra</option>
+                                <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                <option value="Karnataka">Karnataka</option>
+                            </select>
                         </div>
                     </div>
-
-                    <div className="space-y-2">
+                    <div className="form-group">
                         <Label htmlFor="occupation">Occupation</Label>
-                        <Select value={occupation} onValueChange={setOccupation}>
-                            <SelectTrigger id="occupation">
-                                <SelectValue placeholder="Select occupation..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="farmer">Farmer</SelectItem>
-                                <SelectItem value="student">Student</SelectItem>
-                                <SelectItem value="employed">Salaried Employee</SelectItem>
-                                <SelectItem value="entrepreneur">Entrepreneur</SelectItem>
-                                <SelectItem value="unemployed">Unemployed</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <select id="occupation" className="select" value={occupation} onChange={e => setOccupation(e.target.value)}>
+                            <option value="">Select occupation...</option>
+                            <option value="farmer">Farmer</option>
+                            <option value="student">Student</option>
+                            <option value="employed">Salaried Employee</option>
+                            <option value="entrepreneur">Entrepreneur</option>
+                            <option value="unemployed">Unemployed</option>
+                        </select>
                     </div>
-
-                    <div className="p-4 bg-muted/30 rounded-lg flex items-start gap-3">
-                        <Checkbox id="consent" className="mt-1" />
-                        <div className="space-y-1">
-                            <Label htmlFor="consent" className="font-semibold">Privacy Consent</Label>
-                            <p className="text-xs text-muted-foreground">
-                                I verify that I am entering my own details or details of a family member
-                                for the purpose of finding eligible government schemes.
+                    <div style={{ padding: 'var(--space-4)', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
+                        <Checkbox id="consent" style={{ marginTop: 2 }} />
+                        <div>
+                            <Label htmlFor="consent" style={{ fontWeight: 600 }}>Privacy Consent</Label>
+                            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
+                                I verify that I am entering my own details or details of a family member for the purpose of finding eligible government schemes.
                             </p>
                         </div>
                     </div>
                 </CardContent>
-                <CardFooter className="flex justify-between bg-muted/10 p-6">
+                <CardFooter style={{ display: 'flex', justifyContent: 'space-between', padding: 'var(--space-6)' }}>
                     <Button variant="ghost" onClick={() => router.back()}>Cancel</Button>
-                    <Button className="bg-gov-blue hover:bg-gov-blue-light" onClick={handleSubmit}>
-                        Find Schemes <ArrowRight className="ml-2 h-4 w-4" />
+                    <Button onClick={handleSubmit}>
+                        Find Schemes →
                     </Button>
                 </CardFooter>
             </Card>

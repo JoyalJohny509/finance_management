@@ -2,9 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Activity, Users } from 'lucide-react'
 
-// Aggregated stats only - NO PII
 interface AggregatedStats {
     totalChecks: number
     eligibleCount: number
@@ -18,39 +16,39 @@ export function CitizenInsights({ stats }: { stats: AggregatedStats }) {
         : 0
 
     return (
-        <Card className="border-l-4 border-l-gov-teal">
-            <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                    <Users className="h-5 w-5 text-gov-teal" />
-                    Citizen Services Impact
-                    <Badge variant="outline" className="ml-auto font-normal text-xs uppercase tracking-widest">Aggregated</Badge>
+        <Card style={{ borderLeft: '4px solid var(--color-teal-500)' }}>
+            <CardHeader style={{ paddingBottom: 'var(--space-2)' }}>
+                <CardTitle style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-lg)' }}>
+                    👥 Citizen Services Impact
+                    <Badge style={{ marginLeft: 'auto', fontWeight: 400, fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                        Aggregated
+                    </Badge>
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
-                    <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Eligibility Checks</p>
-                        <p className="text-2xl font-bold font-mono">{stats.totalChecks.toLocaleString()}</p>
+                <div className="grid-4" style={{ paddingTop: 'var(--space-2)' }}>
+                    <div>
+                        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Eligibility Checks</p>
+                        <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, fontFamily: 'monospace' }}>{stats.totalChecks.toLocaleString()}</p>
                     </div>
-                    <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Eligibility Rate</p>
-                        <div className="flex items-baseline gap-2">
-                            <p className="text-2xl font-bold font-mono">{conversionRate}%</p>
-                            <span className="text-xs text-muted-foreground">({stats.eligibleCount})</span>
+                    <div>
+                        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Eligibility Rate</p>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
+                            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, fontFamily: 'monospace' }}>{conversionRate}%</p>
+                            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>({stats.eligibleCount})</span>
                         </div>
                     </div>
-                    <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Most Popular Scheme</p>
-                        <p className="text-sm font-medium truncate" title={stats.topScheme}>{stats.topScheme}</p>
+                    <div>
+                        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Most Popular Scheme</p>
+                        <p style={{ fontSize: 'var(--text-sm)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={stats.topScheme}>{stats.topScheme}</p>
                     </div>
-                    <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Top Region</p>
-                        <p className="text-sm font-medium">{stats.activeRegion}</p>
+                    <div>
+                        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Top Region</p>
+                        <p style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{stats.activeRegion}</p>
                     </div>
                 </div>
-                <div className="mt-4 p-2 bg-muted/20 rounded border text-xs text-muted-foreground flex items-center gap-2">
-                    <Activity className="h-3 w-3" />
-                    <span>Real-time aggregation. Individual citizen data is shielded via RLS and never exposed here.</span>
+                <div style={{ marginTop: 'var(--space-4)', padding: 'var(--space-2)', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                    📊 Real-time aggregation. Individual citizen data is shielded via RLS and never exposed here.
                 </div>
             </CardContent>
         </Card>

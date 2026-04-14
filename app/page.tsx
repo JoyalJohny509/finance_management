@@ -3,14 +3,12 @@ import { MetricCard } from "@/components/metric-card"
 import { TrendChart } from "@/components/trend-chart"
 import { Separator } from "@/components/ui/separator"
 import Link from 'next/link'
-import { Button } from "@/components/ui/button"
 
-export const revalidate = 3600 // Revalidate every hour
+export const revalidate = 3600
 
 export default async function PublicDashboard() {
     const supabase = createClient()
 
-    // Fetch public financial metrics
     const { data: metrics, error } = await supabase
         .from('financial_metrics')
         .select('*')
@@ -18,55 +16,43 @@ export default async function PublicDashboard() {
 
     if (error) {
         console.error('Error fetching public metrics:', error)
-        return <div className="p-8 text-destructive">Failed to load public data. Please try again later.</div>
+        return (
+            <div style={{ padding: 'var(--space-8)', color: 'var(--color-danger)', textAlign: 'center' }}>
+                Failed to load public data. Please try again later.
+            </div>
+        )
     }
 
     const publicData = metrics || []
-
-    // Process data for charts
-    // Group by metric_name to find unique metrics
     const uniqueMetrics = Array.from(new Set(publicData.map(m => m.metric_name)))
 
-    // Aggregate data for the main chart (group by date/fiscal_year)
-    // This is a simplified transformation for demo purposes. 
-    // In a real app, you might want more complex time-series alignment.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const chartData = publicData.reduce((acc: any[], curr) => {
-        // Determine a label (e.g., Fiscal Year + Quarter)
         const label = `FY${curr.fiscal_year} Q${curr.fiscal_quarter}`
-
         let existingPoint = acc.find(p => p.label === label)
         if (!existingPoint) {
             existingPoint = { label }
             acc.push(existingPoint)
         }
-
         existingPoint[curr.metric_name] = curr.value ?? curr.metric_value ?? 0
         return acc
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }, []).sort((a: any, b: any) => a.label.localeCompare(b.label)) // Simple sort
+    }, []).sort((a: any, b: any) => a.label.localeCompare(b.label))
 
-    // Calculate latest values for KPI cards
     const kpis = uniqueMetrics.map(name => {
         const history = publicData.filter(d => d.metric_name === name).sort((a, b) =>
             new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime()
         )
-
         if (history.length === 0) return null
-
         const latest = history[0]
         const previous = history[1]
-
         let trend: "up" | "down" | "neutral" = "neutral"
-
         const val = latest.value ?? latest.metric_value ?? 0
         const prevVal = previous ? (previous.value ?? previous.metric_value ?? 0) : null
-
         if (prevVal !== null) {
             if (val > prevVal) trend = "up"
             else if (val < prevVal) trend = "down"
         }
-
         return {
             name: latest.metric_name,
             value: val,
@@ -77,19 +63,81 @@ export default async function PublicDashboard() {
     }).filter(Boolean)
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-5 duration-500">
-            <div className="flex flex-col space-y-2">
-                <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl">
-                    Financial Dashboard
-                </h1>
-                <p className="text-xl text-muted-foreground">
-                    Public transparency report and scheme management.
-                </p>
+        <div className="animate-fadeInUp">
+            {/* Hero Section */}
+            <div className="gradient-hero" style={{
+                borderRadius: 'var(--radius-2xl)',
+                padding: 'var(--space-12) var(--space-8)',
+                marginBottom: 'var(--space-8)',
+                position: 'relative',
+                overflow: 'hidden',
+            }}>
+                {/* Floating decorative elements */}
+                <div style={{
+                    position: 'absolute',
+                    top: -60,
+                    right: -60,
+                    width: 200,
+                    height: 200,
+                    borderRadius: '50%',
+                    background: 'rgba(59, 130, 246, 0.15)',
+                    filter: 'blur(60px)',
+                }} />
+                <div style={{
+                    position: 'absolute',
+                    bottom: -40,
+                    left: '30%',
+                    width: 160,
+                    height: 160,
+                    borderRadius: '50%',
+                    background: 'rgba(20, 184, 166, 0.1)',
+                    filter: 'blur(50px)',
+                }} />
+
+                <div style={{ position: 'relative', zIndex: 1 }}>
+                    <h1 style={{
+                        fontSize: 'clamp(2rem, 5vw, 3rem)',
+                        fontWeight: 800,
+                        letterSpacing: '-0.03em',
+                        lineHeight: 1.1,
+                        marginBottom: 'var(--space-4)',
+                    }}>
+                        Financial Dashboard
+                    </h1>
+                    <p style={{
+                        fontSize: 'var(--text-xl)',
+                        opacity: 0.8,
+                        maxWidth: 600,
+                        lineHeight: 1.5,
+                    }}>
+                        Public transparency report and scheme management for the citizens of India.
+                    </p>
+                    <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-6)', flexWrap: 'wrap' }}>
+                        <Link href="/citizen/schemes">
+                            <button className="btn btn-lg" style={{
+                                background: 'rgba(255,255,255,0.15)',
+                                backdropFilter: 'blur(10px)',
+                                border: '1px solid rgba(255,255,255,0.25)',
+                                color: 'white',
+                            }}>
+                                Browse Schemes →
+                            </button>
+                        </Link>
+                        <Link href="/login">
+                            <button className="btn btn-lg" style={{
+                                background: 'white',
+                                color: 'var(--color-navy-900)',
+                                fontWeight: 600,
+                            }}>
+                                Get Started
+                            </button>
+                        </Link>
+                    </div>
+                </div>
             </div>
 
-            <Separator />
-
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* KPI Cards */}
+            <div className="grid grid-3 stagger-children" style={{ marginBottom: 'var(--space-8)' }}>
                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 {kpis.map((kpi: any) => (
                     <MetricCard
@@ -102,34 +150,51 @@ export default async function PublicDashboard() {
                     />
                 ))}
                 {kpis.length === 0 && (
-                    <div className="col-span-full text-center text-muted-foreground py-10 border border-dashed rounded-lg">
-                        No public metrics available currently.
+                    <div style={{ gridColumn: '1 / -1' }}>
+                        <div className="empty-state">
+                            <div className="empty-state-title">No public metrics available currently</div>
+                            <div className="empty-state-text">Financial metrics will appear here once published.</div>
+                        </div>
                     </div>
                 )}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-1">
-                <TrendChart
-                    title="Historical Performance Trends"
-                    description="Fiscal Year Quarterly Performance (Public Data)"
-                    data={chartData}
-                    xAxisKey="label"
-                    lines={uniqueMetrics.map((name, i) => ({
-                        key: name as string,
-                        color: `hsl(${210 + (i * 30)}, 70%, 50%)`  // Generate distinct blues/cyans
-                    }))}
-                />
-            </div>
+            {/* Charts Section */}
+            <TrendChart
+                title="Historical Performance Trends"
+                description="Fiscal Year Quarterly Performance (Public Data)"
+                data={chartData}
+                xAxisKey="label"
+                lines={uniqueMetrics.map((name, i) => ({
+                    key: name as string,
+                    color: `hsl(${210 + (i * 30)}, 70%, 50%)`
+                }))}
+            />
 
-            <div className="bg-muted/50 p-6 rounded-lg border">
-                <h3 className="font-semibold text-lg mb-2">Government Data Transparency</h3>
-                <p className="text-sm text-muted-foreground">
+            <Separator />
+
+            {/* Transparency Notice */}
+            <div className="card-glass" style={{
+                padding: 'var(--space-6)',
+                borderRadius: 'var(--radius-xl)',
+            }}>
+                <h3 style={{
+                    fontWeight: 600,
+                    fontSize: 'var(--text-lg)',
+                    marginBottom: 'var(--space-2)',
+                }}>
+                    🏛️ Government Data Transparency
+                </h3>
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
                     This dashboard displays official financial metrics approved for public release.
-                    The data is sourced directly from the Ministry&apos;s central database (`financial_metrics` table).
+                    The data is sourced directly from the Ministry&apos;s central database.
                 </p>
-                <div className="mt-4 flex gap-4">
+                <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
                     <Link href="/login">
-                        <Button variant="outline">Staff Login</Button>
+                        <button className="btn btn-outline btn-sm">Staff Login</button>
+                    </Link>
+                    <Link href="/citizen/schemes">
+                        <button className="btn btn-ghost btn-sm">View Schemes →</button>
                     </Link>
                 </div>
             </div>
