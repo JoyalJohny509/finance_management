@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,23 +19,35 @@ import type { Scheme } from "@/lib/types/schemes"
 
 interface SchemesClientProps {
     schemes: Scheme[]
+    user: { id: string; email: string } | null
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    citizenProfile: any
 }
 
-type Occupation = "employed" | "unemployed" | "student" | "farmer" | "retired"
-type Residence = "urban" | "rural"
+type Occupation = "employed" | "self_employed" | "unemployed" | "student" | "farmer" | "retired" | "homemaker" | "daily_wage" | ""
 
 interface CitizenProfile {
     age: number
     state: string
-    residence: Residence
+    residence: string
     annual_income: number
     occupation: Occupation
     disability_status: boolean
+    category: string
 }
 
-export function SchemesClient({ schemes }: SchemesClientProps) {
+function calculateAge(dob: string): number {
+    const birth = new Date(dob)
+    const today = new Date()
+    let age = today.getFullYear() - birth.getFullYear()
+    const m = today.getMonth() - birth.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+    return age
+}
+
+export function SchemesClient({ schemes, user, citizenProfile }: SchemesClientProps) {
     const [profile, setProfile] = useState<CitizenProfile>({
-        age: 30, state: "Delhi", residence: "urban", annual_income: 300000, occupation: "employed", disability_status: false
+        age: 30, state: "Delhi", residence: "urban", annual_income: 300000, occupation: "employed", disability_status: false, category: "general",
     })
 
     const [results, setResults] = useState<{ id: string, status: string, reasons: string[] }[]>([])
@@ -50,16 +62,56 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
         account_name: "", account_number: "", ifsc_code: "", bank_name: ""
     })
 
-    const handleCheck = () => {
+    // Auto-populate from stored profile and run eligibility check
+    useEffect(() => {
+        if (citizenProfile) {
+            const age = citizenProfile.date_of_birth ? calculateAge(citizenProfile.date_of_birth) : 30
+            const populated: CitizenProfile = {
+                age,
+                state: citizenProfile.state || "Delhi",
+                residence: citizenProfile.residence_type || "urban",
+                annual_income: citizenProfile.annual_income || 300000,
+                occupation: citizenProfile.occupation || "employed",
+                disability_status: citizenProfile.disability_status || false,
+                category: citizenProfile.category || "general",
+            }
+            setProfile(populated)
+
+            // Auto-run eligibility check
+            setTimeout(() => {
+                runEligibilityCheck(populated)
+            }, 300)
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [citizenProfile])
+
+    const runEligibilityCheck = (p: CitizenProfile) => {
         const eligibilityResults = schemes.map(scheme => {
             const criteria = scheme.eligibility_criteria.toLowerCase()
             const reasons: string[] = []
             let eligible = true
 
-            if (criteria.includes('rural') && profile.residence !== 'rural') { eligible = false; reasons.push('Requires Rural residence') }
-            if (criteria.includes('urban') && profile.residence !== 'urban') { eligible = false; reasons.push('Requires Urban residence') }
-            if (criteria.includes('student') && profile.occupation !== 'student') { eligible = false; reasons.push('Requires Student occupation') }
-            if (criteria.includes('farmer') && profile.occupation !== 'farmer') { eligible = false; reasons.push('Requires Farmer occupation') }
+            if (criteria.includes('rural') && p.residence !== 'rural') { eligible = false; reasons.push('Requires Rural residence') }
+            if (criteria.includes('urban') && p.residence !== 'urban') { eligible = false; reasons.push('Requires Urban residence') }
+            if (criteria.includes('student') && p.occupation !== 'student') { eligible = false; reasons.push('Requires Student occupation') }
+            if (criteria.includes('farmer') && p.occupation !== 'farmer') { eligible = false; reasons.push('Requires Farmer occupation') }
+            if (criteria.includes('bpl') && !p.disability_status) { eligible = false; reasons.push('Requires BPL status') }
+            if (criteria.includes('sc') && p.category !== 'sc' && p.category !== 'st') { eligible = false; reasons.push('Requires SC/ST category') }
+
+            // Income-based criteria
+            const incomeMatch = criteria.match(/income\s*(?:below|under|less than|<|≤)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)/i)
+            if (incomeMatch) {
+                const maxIncome = parseInt(incomeMatch[1].replace(/,/g, ''))
+                if (p.annual_income > maxIncome) { eligible = false; reasons.push(`Income must be below ₹${maxIncome.toLocaleString()}`) }
+            }
+
+            // Age-based criteria
+            const ageMatch = criteria.match(/age\s*(?:between|from)?\s*(\d+)\s*(?:to|-)\s*(\d+)/i)
+            if (ageMatch) {
+                const minAge = parseInt(ageMatch[1])
+                const maxAge = parseInt(ageMatch[2])
+                if (p.age < minAge || p.age > maxAge) { eligible = false; reasons.push(`Age must be ${minAge}-${maxAge}`) }
+            }
 
             if (eligible) reasons.push('You appear to meet the basic criteria based on your profile.')
 
@@ -69,12 +121,23 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
         setHasChecked(true)
     }
 
+    const handleCheck = () => {
+        runEligibilityCheck(profile)
+    }
+
     const getSchemeStatus = (id: string) => {
         if (!hasChecked) return null
         return results.find(r => r.id === id)
     }
 
-    const handleApply = (scheme: Scheme) => { setSelectedScheme(scheme); setIsApplyOpen(true) }
+    const handleApply = (scheme: Scheme) => {
+        if (!user) {
+            window.location.href = `/login?redirect=/citizen/schemes`
+            return
+        }
+        setSelectedScheme(scheme)
+        setIsApplyOpen(true)
+    }
 
     const handleSubmitApplication = async () => {
         if (!selectedScheme) return
@@ -88,6 +151,7 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                     application_data: {
                         age: profile.age, occupation: profile.occupation, annual_income: profile.annual_income,
                         state: profile.state, residence: profile.residence, disability_status: profile.disability_status,
+                        category: profile.category,
                         bank_details: bankDetails
                     }
                 })
@@ -106,6 +170,7 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
     }
 
     const filteredSchemes = schemes.filter(s => s.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    const eligibleCount = results.filter(r => r.status === 'eligible').length
 
     return (
         <div className="animate-fadeInUp" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
@@ -115,11 +180,38 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                     <h1 className="heading" style={{ fontSize: 'var(--text-3xl)' }}>Government Schemes</h1>
                     <p style={{ color: 'var(--text-secondary)', marginTop: 'var(--space-1)' }}>Discover, check eligibility, and apply for verified government programs.</p>
                 </div>
-                <span className="badge badge-success" style={{ padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                    Verified Programs
-                </span>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+                    {user ? (
+                        <Badge variant="success" style={{ padding: '6px 14px' }}>✅ Logged in as {user.email}</Badge>
+                    ) : (
+                        <a href="/login?redirect=/citizen/schemes">
+                            <Button size="sm">🔐 Login to Apply</Button>
+                        </a>
+                    )}
+                </div>
             </div>
+
+            {/* Auto-eligibility banner */}
+            {user && citizenProfile && hasChecked && (
+                <div style={{
+                    background: 'linear-gradient(135deg, var(--color-success-light), var(--color-info-light))',
+                    padding: 'var(--space-4) var(--space-5)',
+                    borderRadius: 'var(--radius-xl)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 'var(--space-3)',
+                }}>
+                    <div>
+                        <span style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>🎯 {eligibleCount} scheme{eligibleCount !== 1 ? 's' : ''} matched</span>
+                        <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)', marginLeft: 'var(--space-2)' }}>
+                            based on your profile ({citizenProfile.full_name || user.email})
+                        </span>
+                    </div>
+                    <Badge variant="info">Auto-matched</Badge>
+                </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 'var(--space-8)' }} className="schemes-layout">
                 <style>{`.schemes-layout { grid-template-columns: 1fr !important; } @media (min-width: 1024px) { .schemes-layout { grid-template-columns: 300px 1fr !important; } }`}</style>
@@ -128,7 +220,9 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                 <Card style={{ alignSelf: 'start', position: 'sticky', top: 90 }}>
                     <CardHeader>
                         <CardTitle>Check Eligibility</CardTitle>
-                        <CardDescription>Enter details to find matching schemes.</CardDescription>
+                        <CardDescription>
+                            {citizenProfile ? 'Auto-filled from your profile. Adjust if needed.' : 'Enter details to find matching schemes.'}
+                        </CardDescription>
                     </CardHeader>
                     <CardContent style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
                         <div className="form-group">
@@ -138,11 +232,14 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                         <div className="form-group">
                             <Label>Occupation</Label>
                             <select className="select" value={profile.occupation} onChange={(e) => setProfile({ ...profile, occupation: e.target.value as Occupation })}>
-                                <option value="employed">Employed</option>
+                                <option value="employed">Salaried Employee</option>
+                                <option value="self_employed">Self Employed</option>
                                 <option value="unemployed">Unemployed</option>
                                 <option value="student">Student</option>
                                 <option value="farmer">Farmer</option>
                                 <option value="retired">Retired</option>
+                                <option value="homemaker">Homemaker</option>
+                                <option value="daily_wage">Daily Wage Worker</option>
                             </select>
                         </div>
                         <div className="form-group">
@@ -151,9 +248,20 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                         </div>
                         <div className="form-group">
                             <Label>Residence</Label>
-                            <select className="select" value={profile.residence} onChange={(e) => setProfile({ ...profile, residence: e.target.value as Residence })}>
+                            <select className="select" value={profile.residence} onChange={(e) => setProfile({ ...profile, residence: e.target.value })}>
                                 <option value="urban">Urban</option>
                                 <option value="rural">Rural</option>
+                                <option value="semi-urban">Semi-Urban</option>
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <Label>Category</Label>
+                            <select className="select" value={profile.category} onChange={(e) => setProfile({ ...profile, category: e.target.value })}>
+                                <option value="general">General</option>
+                                <option value="obc">OBC</option>
+                                <option value="sc">SC</option>
+                                <option value="st">ST</option>
+                                <option value="ews">EWS</option>
                             </select>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', paddingTop: 'var(--space-2)' }}>
@@ -164,7 +272,9 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                         </div>
                     </CardContent>
                     <CardFooter>
-                        <Button onClick={handleCheck} style={{ width: '100%' }}>Check Eligibility</Button>
+                        <Button onClick={handleCheck} style={{ width: '100%' }}>
+                            {hasChecked ? '🔄 Re-check Eligibility' : 'Check Eligibility'}
+                        </Button>
                     </CardFooter>
                 </Card>
 
@@ -208,7 +318,7 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                                                 </div>
                                                 {hasChecked && (
                                                     <Badge variant={isEligible ? "success" : "danger"}>
-                                                        {isEligible ? "Eligible" : "Not Eligible"}
+                                                        {isEligible ? "✅ Eligible" : "❌ Not Eligible"}
                                                     </Badge>
                                                 )}
                                             </div>
@@ -225,13 +335,21 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                                                     background: isEligible ? 'var(--color-success-light)' : 'var(--color-danger-light)',
                                                     color: isEligible ? 'var(--color-success)' : 'var(--color-danger)',
                                                 }}>
-                                                    <strong>Status:</strong> {isEligible ? 'You are eligible!' : 'Check requirements in details.'}
+                                                    {result.reasons.map((r, i) => <div key={i}>{isEligible ? '✓' : '✗'} {r}</div>)}
                                                 </div>
                                             )}
                                         </CardContent>
                                         <CardFooter style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end' }}>
                                             <Button variant="outline" onClick={() => setDetailScheme(scheme)}>View Details</Button>
-                                            {isEligible && <Button onClick={() => handleApply(scheme)}>Apply Now</Button>}
+                                            {isEligible && (
+                                                user ? (
+                                                    <Button onClick={() => handleApply(scheme)}>Apply Now</Button>
+                                                ) : (
+                                                    <a href="/login?redirect=/citizen/schemes">
+                                                        <Button>🔐 Login to Apply</Button>
+                                                    </a>
+                                                )
+                                            )}
                                         </CardFooter>
                                     </Card>
                                 )
@@ -270,7 +388,13 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                             <DialogFooter>
                                 <Button variant="outline" onClick={() => setDetailScheme(null)}>Close</Button>
                                 {hasChecked && getSchemeStatus(detailScheme.id)?.status === 'eligible' && (
-                                    <Button onClick={() => { setDetailScheme(null); handleApply(detailScheme) }}>Apply From Here</Button>
+                                    user ? (
+                                        <Button onClick={() => { setDetailScheme(null); handleApply(detailScheme) }}>Apply From Here</Button>
+                                    ) : (
+                                        <a href="/login?redirect=/citizen/schemes">
+                                            <Button>🔐 Login to Apply</Button>
+                                        </a>
+                                    )
                                 )}
                             </DialogFooter>
                         </>
@@ -294,12 +418,13 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                                     <p><span style={{ color: 'var(--text-secondary)' }}>Occupation:</span> {profile.occupation}</p>
                                     <p><span style={{ color: 'var(--text-secondary)' }}>Income:</span> ₹{profile.annual_income.toLocaleString()}</p>
                                     <p><span style={{ color: 'var(--text-secondary)' }}>State:</span> {profile.state}</p>
+                                    <p><span style={{ color: 'var(--text-secondary)' }}>Category:</span> {profile.category.toUpperCase()}</p>
+                                    <p><span style={{ color: 'var(--text-secondary)' }}>Residence:</span> {profile.residence}</p>
                                 </div>
                             </div>
                             <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
                                 <h4 style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                                    Bank Account Details
+                                    🏦 Bank Account Details
                                 </h4>
                                 <div className="form-group">
                                     <Label>Account Holder Name</Label>
@@ -328,7 +453,7 @@ export function SchemesClient({ schemes }: SchemesClientProps) {
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsApplyOpen(false)}>Cancel</Button>
                         <Button onClick={handleSubmitApplication} disabled={isSubmitting || !bankDetails.account_number || !bankDetails.ifsc_code}>
-                            {isSubmitting ? 'Submitting...' : 'Submit Authorization'}
+                            {isSubmitting ? 'Submitting...' : 'Submit Application'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

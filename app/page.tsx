@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server"
 import { MetricCard } from "@/components/metric-card"
 import { TrendChart } from "@/components/trend-chart"
 import { Separator } from "@/components/ui/separator"
+import { AnalyticsSection } from "@/components/analytics-section"
 import Link from 'next/link'
 
 export const revalidate = 3600
@@ -39,6 +40,15 @@ export default async function PublicDashboard() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }, []).sort((a: any, b: any) => a.label.localeCompare(b.label))
 
+    // Category breakdown for pie chart
+    const categoryBreakdown = publicData.reduce((acc: Record<string, number>, curr) => {
+        const cat = curr.metric_category || curr.metric_type || 'other'
+        acc[cat] = (acc[cat] || 0) + (curr.value ?? curr.metric_value ?? 0)
+        return acc
+    }, {})
+
+    const pieData = Object.entries(categoryBreakdown).map(([name, value]) => ({ name, value: Math.abs(value as number) }))
+
     const kpis = uniqueMetrics.map(name => {
         const history = publicData.filter(d => d.metric_name === name).sort((a, b) =>
             new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime()
@@ -72,27 +82,8 @@ export default async function PublicDashboard() {
                 position: 'relative',
                 overflow: 'hidden',
             }}>
-                {/* Floating decorative elements */}
-                <div style={{
-                    position: 'absolute',
-                    top: -60,
-                    right: -60,
-                    width: 200,
-                    height: 200,
-                    borderRadius: '50%',
-                    background: 'rgba(59, 130, 246, 0.15)',
-                    filter: 'blur(60px)',
-                }} />
-                <div style={{
-                    position: 'absolute',
-                    bottom: -40,
-                    left: '30%',
-                    width: 160,
-                    height: 160,
-                    borderRadius: '50%',
-                    background: 'rgba(20, 184, 166, 0.1)',
-                    filter: 'blur(50px)',
-                }} />
+                <div style={{ position: 'absolute', top: -60, right: -60, width: 200, height: 200, borderRadius: '50%', background: 'rgba(59, 130, 246, 0.15)', filter: 'blur(60px)' }} />
+                <div style={{ position: 'absolute', bottom: -40, left: '30%', width: 160, height: 160, borderRadius: '50%', background: 'rgba(20, 184, 166, 0.1)', filter: 'blur(50px)' }} />
 
                 <div style={{ position: 'relative', zIndex: 1 }}>
                     <h1 style={{
@@ -169,6 +160,15 @@ export default async function PublicDashboard() {
                     key: name as string,
                     color: `hsl(${210 + (i * 30)}, 70%, 50%)`
                 }))}
+            />
+
+            <Separator />
+
+            {/* Analytics Section */}
+            <AnalyticsSection
+                chartData={chartData}
+                pieData={pieData}
+                uniqueMetrics={uniqueMetrics as string[]}
             />
 
             <Separator />
