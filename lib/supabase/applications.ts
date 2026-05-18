@@ -109,18 +109,18 @@ export async function getAllApplications(filters?: ApplicationFilters): Promise<
     if (!data || data.length === 0) return []
 
     // Fetch citizen profiles separately by unique citizen_ids
-    const citizenIds = [...new Set(data.map((a: any) => a.citizen_id).filter(Boolean))]
+    const citizenIds = Array.from(new Set(data.map((a: { citizen_id: string }) => a.citizen_id).filter(Boolean)))
     const { data: profiles } = await supabase
         .from('user_profiles')
         .select('id, email, full_name')
         .in('id', citizenIds)
 
-    const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]))
+    const profileMap = Object.fromEntries((profiles || []).map((p: { id: string; email: string; full_name: string }) => [p.id, p]))
 
-    return data.map((app: any) => ({
+    return data.map((app: { citizen_id: string } & Record<string, unknown>) => ({
         ...app,
         citizen: profileMap[app.citizen_id] || null
-    }))
+    })) as ApplicationWithDetails[]
 }
 
 /**
@@ -144,7 +144,7 @@ export async function getApplicationById(id: string): Promise<ApplicationWithDet
     const { data: profile } = await supabase
         .from('user_profiles')
         .select('id, email, full_name')
-        .eq('id', (data as any).citizen_id)
+        .eq('id', (data as { citizen_id: string }).citizen_id)
         .single()
 
     return { ...data, citizen: profile || null } as ApplicationWithDetails

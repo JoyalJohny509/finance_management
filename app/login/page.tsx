@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { createClient } from "@/lib/supabase/client"
-import { useRouter } from "next/navigation"
+
 import { useState, useEffect } from "react"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/components/auth-provider"
@@ -12,7 +12,7 @@ export default function LoginPage() {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
-    const router = useRouter()
+
     const supabase = createClient()
 
     const { user, role, isLoading: authLoading } = useAuth()
@@ -58,8 +58,9 @@ export default function LoginPage() {
                     window.location.href = "/citizen/schemes"
                 }
             }
-        } catch (err: any) {
-            alert(err.message || "An unexpected error occurred during login")
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "An unexpected error occurred during login";
+            alert(message)
             console.error("Login error:", err)
         } finally {
             setLoading(false)
