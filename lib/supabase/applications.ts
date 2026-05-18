@@ -77,12 +77,8 @@ export async function getAllApplications(filters?: ApplicationFilters): Promise<
 
     let query = supabase
         .from('scheme_applications')
-        .select(`
-            *,
-            scheme:schemes (*)
-        `)
+        .select(`*, scheme:schemes (*)`)
 
-    // Apply filters
     if (filters?.scheme_id) {
         query = query.eq('scheme_id', filters.scheme_id)
     }
@@ -90,7 +86,6 @@ export async function getAllApplications(filters?: ApplicationFilters): Promise<
     if (filters?.status) {
         query = query.eq('status', filters.status)
     } else {
-        // By default, show actionable statuses that exist in the database
         query = query.in('status', ['pending', 'submitted', 'under_review', 'forwarded_to_admin', 'approved', 'rejected'])
     }
 
@@ -111,13 +106,21 @@ export async function getAllApplications(filters?: ApplicationFilters): Promise<
         return []
     }
 
-    // Debug: Log all applications and their statuses
-    console.log('All applications:', data?.length || 0)
-    if (data && data.length > 0) {
-        console.log('Application statuses:', data.map(app => ({ id: app.id, status: app.status, scheme: app.scheme?.title })))
-    }
+    if (!data || data.length === 0) return []
 
-    return data || []
+    // Fetch citizen profiles separately by unique citizen_ids
+    const citizenIds = [...new Set(data.map((a: any) => a.citizen_id).filter(Boolean))]
+    const { data: profiles } = await supabase
+        .from('user_profiles')
+        .select('id, email, full_name')
+        .in('id', citizenIds)
+
+    const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]))
+
+    return data.map((app: any) => ({
+        ...app,
+        citizen: profileMap[app.citizen_id] || null
+    }))
 }
 
 /**
@@ -128,19 +131,23 @@ export async function getApplicationById(id: string): Promise<ApplicationWithDet
 
     const { data, error } = await supabase
         .from('scheme_applications')
-        .select(`
-            *,
-            scheme:schemes (*)
-        `)
+        .select(`*, scheme:schemes (*)`)
         .eq('id', id)
         .single()
 
-    if (error) {
+    if (error || !data) {
         console.error('Error fetching application:', error)
         return null
     }
 
-    return data
+    // Fetch citizen profile separately
+    const { data: profile } = await supabase
+        .from('user_profiles')
+        .select('id, email, full_name')
+        .eq('id', (data as any).citizen_id)
+        .single()
+
+    return { ...data, citizen: profile || null } as ApplicationWithDetails
 }
 
 /**

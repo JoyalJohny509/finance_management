@@ -40,15 +40,26 @@ export function MainNav() {
         { title: "Overview", href: "/", requiredRole: ROLES.PUBLIC, showAlways: true },
         { title: "Schemes & Eligibility", href: "/citizen/schemes", requiredRole: ROLES.PUBLIC, showAlways: true },
         { title: "My Applications", href: "/citizen/applications", requiredRole: ROLES.PUBLIC, showAlways: false, requireAuth: true },
-        { title: "Analyst Workspace", href: "/analyst", requiredRole: ROLES.ANALYST, showAlways: false },
-        { title: "Applications", href: "/analyst/applications", requiredRole: ROLES.ANALYST, showAlways: false },
         { title: "Admin Console", href: "/admin", requiredRole: ROLES.ADMIN, showAlways: false },
     ]
 
     const visibleItems = navItems.filter(item => {
-        const canView = item.showAlways || hasRole(role || undefined, item.requiredRole)
-        const needsAuth = item.requireAuth && !user
-        return canView && !needsAuth
+        let canView = false;
+        if (item.showAlways) {
+            canView = true;
+        } else if (hasRole(role || undefined, item.requiredRole)) {
+            canView = true;
+        }
+
+        if (item.requireAuth && !user) {
+            canView = false;
+        }
+
+        if (role === ROLES.ADMIN && (item.title === "Schemes & Eligibility" || item.title === "My Applications")) {
+            canView = false;
+        }
+
+        return canView;
     })
 
     const isActive = (href: string) =>
@@ -165,9 +176,6 @@ export function MainNav() {
                                 </Link>
                                 <Link href="/signup" className="hide-mobile">
                                     <button className="btn btn-primary btn-sm">Sign Up</button>
-                                </Link>
-                                <Link href="/staff-login" className="hide-mobile">
-                                    <button className="btn btn-ghost btn-sm">Staff Access</button>
                                 </Link>
                             </div>
                         )}

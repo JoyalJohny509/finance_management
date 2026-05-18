@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,8 +20,7 @@ import type { Scheme } from "@/lib/types/schemes"
 interface SchemesClientProps {
     schemes: Scheme[]
     user: { id: string; email: string } | null
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    citizenProfile: any
+    // Removed citizenProfile
 }
 
 type Occupation = "employed" | "self_employed" | "unemployed" | "student" | "farmer" | "retired" | "homemaker" | "daily_wage" | ""
@@ -36,18 +35,11 @@ interface CitizenProfile {
     category: string
 }
 
-function calculateAge(dob: string): number {
-    const birth = new Date(dob)
-    const today = new Date()
-    let age = today.getFullYear() - birth.getFullYear()
-    const m = today.getMonth() - birth.getMonth()
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-    return age
-}
+// Removed calculateAge
 
-export function SchemesClient({ schemes, user, citizenProfile }: SchemesClientProps) {
+export function SchemesClient({ schemes, user }: SchemesClientProps) {
     const [profile, setProfile] = useState<CitizenProfile>({
-        age: 30, state: "Delhi", residence: "urban", annual_income: 300000, occupation: "employed", disability_status: false, category: "general",
+        age: 0, state: "", residence: "", annual_income: 0, occupation: "", disability_status: false, category: "",
     })
 
     const [results, setResults] = useState<{ id: string, status: string, reasons: string[] }[]>([])
@@ -62,28 +54,8 @@ export function SchemesClient({ schemes, user, citizenProfile }: SchemesClientPr
         account_name: "", account_number: "", ifsc_code: "", bank_name: ""
     })
 
-    // Auto-populate from stored profile and run eligibility check
-    useEffect(() => {
-        if (citizenProfile) {
-            const age = citizenProfile.date_of_birth ? calculateAge(citizenProfile.date_of_birth) : 30
-            const populated: CitizenProfile = {
-                age,
-                state: citizenProfile.state || "Delhi",
-                residence: citizenProfile.residence_type || "urban",
-                annual_income: citizenProfile.annual_income || 300000,
-                occupation: citizenProfile.occupation || "employed",
-                disability_status: citizenProfile.disability_status || false,
-                category: citizenProfile.category || "general",
-            }
-            setProfile(populated)
+    // Removed auto populate
 
-            // Auto-run eligibility check
-            setTimeout(() => {
-                runEligibilityCheck(populated)
-            }, 300)
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [citizenProfile])
 
     const runEligibilityCheck = (p: CitizenProfile) => {
         const eligibilityResults = schemes.map(scheme => {
@@ -106,11 +78,33 @@ export function SchemesClient({ schemes, user, citizenProfile }: SchemesClientPr
             }
 
             // Age-based criteria
-            const ageMatch = criteria.match(/age\s*(?:between|from)?\s*(\d+)\s*(?:to|-)\s*(\d+)/i)
-            if (ageMatch) {
-                const minAge = parseInt(ageMatch[1])
-                const maxAge = parseInt(ageMatch[2])
+            const ageRangeMatch = criteria.match(/age\s*(?:between|from)?\s*(\d+)\s*(?:to|-|and)\s*(\d+)/i)
+            if (ageRangeMatch) {
+                const minAge = parseInt(ageRangeMatch[1])
+                const maxAge = parseInt(ageRangeMatch[2])
                 if (p.age < minAge || p.age > maxAge) { eligible = false; reasons.push(`Age must be ${minAge}-${maxAge}`) }
+            } else {
+                // Minimum age
+                const minAgeMatch = criteria.match(/age\s*(?:above|greater than|>|>=|minimum|min)\s*(\d+)/i) || 
+                                    criteria.match(/(\d+)\s*(?:years?|yrs?)\s*(?:and above|\+)/i) ||
+                                    criteria.match(/age\s*(?:of\s*)?(\d+)\s*(?:and above|\+)/i);
+                if (minAgeMatch) {
+                    const minAge = parseInt(minAgeMatch[1])
+                    if (p.age < minAge) { eligible = false; reasons.push(`Age must be ${minAge} or above`) }
+                }
+                
+                // Maximum age
+                const maxAgeMatch = criteria.match(/age\s*(?:below|under|less than|<|<=|maximum|max)\s*(\d+)/i) || 
+                                    criteria.match(/(?:up to|upto)\s*(\d+)\s*(?:years?|yrs?)/i);
+                if (maxAgeMatch) {
+                    const maxAge = parseInt(maxAgeMatch[1])
+                    if (p.age > maxAge) { eligible = false; reasons.push(`Age must be below ${maxAge}`) }
+                }
+            }
+
+            // Specific Senior Citizen check
+            if (criteria.includes('senior citizen') && p.age < 60) {
+                eligible = false; reasons.push('Must be a Senior Citizen (60+ years)')
             }
 
             if (eligible) reasons.push('You appear to meet the basic criteria based on your profile.')
@@ -170,7 +164,7 @@ export function SchemesClient({ schemes, user, citizenProfile }: SchemesClientPr
     }
 
     const filteredSchemes = schemes.filter(s => s.title.toLowerCase().includes(searchQuery.toLowerCase()))
-    const eligibleCount = results.filter(r => r.status === 'eligible').length
+    // Removed eligibleCount
 
     return (
         <div className="animate-fadeInUp" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
@@ -191,27 +185,7 @@ export function SchemesClient({ schemes, user, citizenProfile }: SchemesClientPr
                 </div>
             </div>
 
-            {/* Auto-eligibility banner */}
-            {user && citizenProfile && hasChecked && (
-                <div style={{
-                    background: 'linear-gradient(135deg, var(--color-success-light), var(--color-info-light))',
-                    padding: 'var(--space-4) var(--space-5)',
-                    borderRadius: 'var(--radius-xl)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 'var(--space-3)',
-                }}>
-                    <div>
-                        <span style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>🎯 {eligibleCount} scheme{eligibleCount !== 1 ? 's' : ''} matched</span>
-                        <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)', marginLeft: 'var(--space-2)' }}>
-                            based on your profile ({citizenProfile.full_name || user.email})
-                        </span>
-                    </div>
-                    <Badge variant="info">Auto-matched</Badge>
-                </div>
-            )}
+            {/* Removed Auto-eligibility banner */}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 'var(--space-8)' }} className="schemes-layout">
                 <style>{`.schemes-layout { grid-template-columns: 1fr !important; } @media (min-width: 1024px) { .schemes-layout { grid-template-columns: 300px 1fr !important; } }`}</style>
@@ -221,7 +195,7 @@ export function SchemesClient({ schemes, user, citizenProfile }: SchemesClientPr
                     <CardHeader>
                         <CardTitle>Check Eligibility</CardTitle>
                         <CardDescription>
-                            {citizenProfile ? 'Auto-filled from your profile. Adjust if needed.' : 'Enter details to find matching schemes.'}
+                            Enter details to find matching schemes.
                         </CardDescription>
                     </CardHeader>
                     <CardContent style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>

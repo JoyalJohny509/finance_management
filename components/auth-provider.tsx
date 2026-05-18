@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [session, setSession] = useState<Session | null>(null)
     const [role, setRole] = useState<UserRole | null>(null)
     const [isLoading, setIsLoading] = useState(true)
-    const supabase = createClient()
+    const [supabase] = useState(() => createClient())
 
     useEffect(() => {
         let isMounted = true
@@ -39,8 +39,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 console.log("✅ ANALYST override: jessemonu333@gmail.com")
                 return 'analyst'
             }
-            if (email?.includes('admin@')) {
-                console.log("✅ ADMIN override: email contains admin@")
+            if (email?.startsWith('admin')) {
+                console.log("✅ ADMIN override: email starts with admin")
                 return 'admin'
             }
 
@@ -65,9 +65,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         const initializeAuth = async () => {
+            // Safety fallback
+            const timeoutId = setTimeout(() => {
+                if (isMounted) setIsLoading(false)
+            }, 1500)
+
             try {
                 const { data: { session: currentSession } } = await supabase.auth.getSession()
-                if (!isMounted) return
+                if (!isMounted) {
+                    clearTimeout(timeoutId)
+                    return
+                }
 
                 setSession(currentSession)
                 setUser(currentSession?.user ?? null)
@@ -77,16 +85,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     if (isMounted) {
                         setRole(userRole)
                         setIsLoading(false)
+                        clearTimeout(timeoutId)
                     }
                 } else {
                     setRole('public_user')
                     setIsLoading(false)
+                    clearTimeout(timeoutId)
                 }
             } catch (error) {
                 console.error('❌ Auth initialization error:', error)
                 if (isMounted) {
                     setRole('public_user')
                     setIsLoading(false)
+                    clearTimeout(timeoutId)
                 }
             }
         }
